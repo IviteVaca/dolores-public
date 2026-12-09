@@ -1,0 +1,8 @@
+selenium>=4.20
+requests
+beautifulsoup4
+lxml
+openpyxl
+psutil
+boto3
+pypdf

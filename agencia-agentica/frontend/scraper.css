@@ -1,0 +1,83 @@
+/* Pagina Tax Deed: tercera seccion junto al chat y el CRM. Todo bajo #sc para no chocar con el CRM. */
+#sc { display: none; grid-column: 2 / -1; min-width: 0; min-height: 0; flex-direction: column; background: var(--chat); }
+.app.modo-tax #sc { display: flex; }
+.app.modo-tax .conv, .app.modo-tax .crm { display: none; }
+#sc button { border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; background: transparent; color: inherit; font: inherit; font-size: 14px; cursor: pointer; }
+#sc button:hover { border-color: #ddb25b; }
+#sc button.oro, #sc button.on { background: #ddb25b; border-color: #ddb25b; color: #0a0a0a; font-weight: 700; }
+#sc a.enlace { border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; color: inherit; text-decoration: none; font-size: 14px; }
+#sc input, #sc select, #sc textarea { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 14px; width: auto; min-width: 0; }
+#sc textarea { border-radius: 12px; width: 100%; min-height: 70px; }
+#sc .sc-cab { border-bottom: 2px solid #ddb25b; padding: 10px 18px; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+#sc .sc-cab h1 { font-size: 18px; margin: 0; } #sc .sc-cab small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+#sc .sc-tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+#sc .sc-filtros { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 18px; border-bottom: 1px solid var(--line); }
+#sc .sc-filtros input[type=number] { width: 150px; }
+#sc .sc-cuenta { margin-left: auto; color: var(--muted); font-size: 13px; }
+#sc .sc-cuerpo { flex: 1; min-height: 0; overflow: auto; position: relative; z-index: 0; isolation: isolate; }
+#sc .sc-cuerpo.deslizar { scroll-snap-type: y mandatory; }
+#sc .sc-slide { height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(280px, 1fr); gap: 18px; padding: 16px 18px; }
+#sc .sc-imagen { position: relative; border-radius: 20px; overflow: hidden; background: rgba(221,178,91,.15); min-height: 0; cursor: zoom-in; display: flex; align-items: center; justify-content: center; color: var(--muted); text-align: center; }
+#sc .sc-imagen img { width: 100%; height: 100%; object-fit: cover; }
+#sc .sc-info { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: auto; }
+#sc .sc-info h2 { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+#sc .sc-par { display: flex; gap: 28px; flex-wrap: wrap; }
+#sc .sc-precio { font-size: 30px; font-weight: 700; color: #ddb25b; } #sc .sc-precio.neutro { color: var(--text); }
+#sc .sc-dato { display: flex; justify-content: space-between; gap: 10px; border-bottom: 1px solid var(--line); padding: 5px 0; }
+#sc .sc-dato span { color: var(--muted); }
+#sc .sc-acciones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+#sc .sc-acciones button.redondo { width: 54px; height: 54px; font-size: 22px; padding: 0; border-width: 2px; }
+#sc .sc-nota { background: rgba(221,178,91,.18); border-radius: 12px; padding: 10px 14px; font-size: 13px; }
+#sc .sc-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; padding: 16px 18px; }
+#sc .sc-carta { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; cursor: pointer; }
+#sc .sc-carta:hover { border-color: #ddb25b; }
+#sc .sc-carta .foto { width: 100%; aspect-ratio: 16/10; object-fit: cover; display: flex; align-items: center; justify-content: center; background: rgba(221,178,91,.15); color: var(--muted); font-size: 13px; }
+#sc .sc-carta > div:last-child { padding: 10px 12px; } #sc .sc-carta b { display: block; font-size: 14px; overflow-wrap: anywhere; } #sc .sc-carta small { color: var(--muted); }
+#sc .sc-mas { display: flex; justify-content: center; padding: 8px 0 90px; }
+#sc .sc-vacio { padding: 40px 20px; text-align: center; color: var(--muted); }
+#sc .sc-mapa { height: 100%; }
+#sc .sc-panel { max-width: 720px; margin: 0 auto; padding: 20px 18px 90px; display: flex; flex-direction: column; gap: 14px; }
+#sc .sc-bloque { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+#sc .sc-barra { height: 10px; border-radius: 6px; background: rgba(221,178,91,.2); overflow: hidden; width: 100%; } #sc .sc-barra i { display: block; height: 100%; background: #ddb25b; }
+.sc-ficha { position: fixed; top: 0; right: 0; bottom: 0; width: min(480px, 100%); background: var(--chat); border-left: 2px solid #ddb25b; z-index: 1500; overflow: auto; padding: 16px; box-shadow: -20px 0 50px #0005; }
+.sc-ficha img { width: 100%; border-radius: 14px; cursor: zoom-in; }
+.sc-visor { position: fixed; inset: 0; background: #000e; z-index: 2000; display: flex; flex-direction: column; color: #fff; }
+.sc-visor .barra { display: flex; gap: 8px; padding: 10px 14px; flex-wrap: wrap; align-items: center; }
+.sc-visor .barra button { border: 1px solid #fff5; border-radius: 999px; padding: 6px 14px; color: #fff; background: transparent; cursor: pointer; }
+.sc-visor .barra button.on { background: #ddb25b; color: #0a0a0a; }
+.sc-visor .caja { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 14px 14px; } .sc-visor img { max-width: 100%; max-height: 100%; border-radius: 10px; }
+.sc-burbuja { position: absolute; right: 18px; bottom: 18px; z-index: 30; }
+#sc .sc-burbuja button { width: 58px; height: 58px; border-radius: 50%; background: #0a0a0a; color: #ddb25b; border: 2px solid #ddb25b; font-weight: 700; font-size: 22px; padding: 0; box-shadow: 0 8px 24px #0006; }
+.sc-dolores { position: fixed; right: 18px; bottom: 90px; width: min(380px, calc(100% - 36px)); height: min(540px, calc(100dvh - 130px)); z-index: 35; background: var(--chat); border: 2px solid #ddb25b; border-radius: 20px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px #0007; }
+.sc-dolores header { display: flex; justify-content: space-between; align-items: center; padding: 8px 14px; border-bottom: 1px solid var(--line); }
+.sc-dolores .hilo { flex: 1; overflow: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.sc-dolores .msg { max-width: 92%; padding: 8px 12px; border-radius: 14px; background: var(--panel); overflow-wrap: anywhere; font-size: 14px; }
+.sc-dolores .msg.yo { align-self: flex-end; background: rgba(221,178,91,.25); } .sc-dolores .msg p { margin: 0 0 6px; }
+.sc-dolores form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid var(--line); }
+.sc-dolores input { flex: 1; min-width: 0; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 999px; padding: 9px 14px; }
+.sc-dolores button, .sc-dolores header button { border: 1px solid #ddb25b; border-radius: 999px; padding: 6px 14px; background: transparent; color: inherit; cursor: pointer; }
+@media (max-width: 900px) {
+  #sc { grid-column: 1; position: relative; }
+  #sc .sc-cab { padding: 8px 12px; } #sc .sc-cab small { display: none; }
+  #sc .sc-tabs { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; scrollbar-width: none; } #sc .sc-tabs button { flex: 0 0 auto; }
+  #sc .sc-filtros { flex-wrap: nowrap; overflow-x: auto; padding: 8px 12px; scrollbar-width: none; } #sc .sc-filtros > * { flex: 0 0 auto; } #sc .sc-cuenta { display: none; }
+  #sc .sc-slide { grid-template-columns: 1fr; grid-template-rows: minmax(0, 42%) minmax(0, 1fr); gap: 10px; padding: 10px 12px; }
+  #sc .sc-precio { font-size: 24px; } #sc .sc-acciones button.redondo { width: 48px; height: 48px; }
+  .sc-burbuja { right: 12px; bottom: 12px; } .sc-dolores { right: 12px; bottom: 134px; height: min(440px, calc(100dvh - 170px)); }
+}
+
+#sc .sc-ficha h2 { font-size: 18px; line-height: 1.3; margin: 12px 0; overflow-wrap: anywhere; }
+#sc .sc-ficha h3 { font-size: 15px; margin: 16px 0 6px; }
+#sc .sc-ficha p { margin: 0; overflow-wrap: anywhere; }
+/* grupos del mapa: circulo con el numero de propiedades */
+.sc-grupo { border-radius: 50%; background: rgba(221,178,91,.35); display: flex; align-items: center; justify-content: center; }
+.sc-grupo span { width: 76%; height: 76%; border-radius: 50%; background: #ddb25b; border: 2px solid #0a0a0a; color: #0a0a0a; font-weight: 700; font-size: 13px; display: flex; align-items: center; justify-content: center; }
+
+#sc .sc-bloque details { width: 100%; }
+#sc .sc-bloque summary { cursor: pointer; font-size: 14px; }
+#sc .sc-bloque details .sc-acciones { margin: 10px 0; }
+#sc .sc-condados { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 4px 12px; max-height: 260px; overflow: auto; }
+#sc .sc-condado { display: flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+#sc .sc-condado[hidden] { display: none; }
+#sc .sc-condado input { width: auto; padding: 0; accent-color: #ddb25b; }
+#sc .sc-condado small { margin-left: auto; color: var(--muted); }

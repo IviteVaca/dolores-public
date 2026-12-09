@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<script>try { if (localStorage.getItem("tema") === "noche") document.documentElement.dataset.tema = "noche"; } catch (e) {}</script>
+<title>Dolores</title>
+<style>
+  /* Colores de la marca: dorado #DDB25B, negro #0A0A0A, crema #FAF8F3. Claro por defecto; noche con el boton. */
+  :root {
+    --gold: #ddb25b; --panel: #ffffff; --head: #faf8f3; --chat: #ffffff; --user: #f7f0de; --code: #faf8f3;
+    --text: #0a0a0a; --muted: #666666; --input: #faf8f3; --search: #f6f3ea; --accent: #ddb25b; --on-accent: #0a0a0a;
+    --accent-txt: #80621b; --hover: #faf6ea; --select: #f3e9cd; --line: #e8e1d0; --link: #80621b; --icon: #5c564a;
+    --th: #f7f1e1; --err: #b42318; --ok: #1d7a38; --app-bg: #efebe0;
+    color-scheme: light;
+  }
+  :root[data-tema="noche"] {
+    --panel: #111111; --head: #0a0a0a; --chat: #0a0a0a; --user: #241e10; --code: #151515;
+    --text: #f2eee3; --muted: #a39d8e; --input: #1a1a1a; --search: #1a1a1a; --accent-txt: #e6c47a;
+    --hover: #1c1a14; --select: #2b2515; --line: #2c2819; --link: #e6c47a; --icon: #cfc7b6;
+    --th: #1d1a11; --err: #ff8a80; --ok: #6fd68c; --app-bg: #050505;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--app-bg); color: var(--text); font: 15px/1.6 "Century Gothic", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+  button:disabled { opacity: .5; cursor: default; }
+  .hidden { display: none !important; }
+  svg { fill: currentColor; }
+  ::-webkit-scrollbar { width: 8px; height: 8px; } ::-webkit-scrollbar-thumb { background: rgba(134,150,160,.35); border-radius: 4px; }
+  .ibtn { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: var(--icon); flex: none; }
+  .ibtn:hover { background: var(--select); }
+  .ibtn svg { width: 22px; height: 22px; }
+  .ibtn.on { color: var(--accent-txt); background: var(--select); }
+
+  /* ---- acceso ---- */
+  .login { min-height: 100%; display: grid; place-items: center; padding: 16px; background: var(--chat); }
+  .card { width: min(400px, 100%); background: var(--panel); border-radius: 14px; padding: 28px; box-shadow: 0 17px 50px rgba(0,0,0,.35); border: 1px solid var(--line); }
+  .card h2 { margin: 0 0 4px; font-size: 22px; font-weight: 600; }
+  .card p { margin: 0 0 10px; color: var(--muted); }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 14px 0 4px; }
+  input, textarea { width: 100%; font: inherit; color: var(--text); background: var(--search); border: 0; border-bottom: 2px solid transparent; border-radius: 8px; padding: 10px 12px; }
+  input:focus, textarea:focus { outline: none; border-bottom-color: var(--accent); }
+  .primary { background: var(--accent); color: var(--on-accent); font-weight: 500; border-radius: 24px; padding: 10px 24px; }
+  .card .primary { width: 100%; margin-top: 20px; }
+  .error { color: var(--err); min-height: 20px; margin-top: 10px; }
+
+  /* ---- app ---- */
+  .app { height: 100vh; height: 100dvh; display: grid; grid-template-columns: 300px 1fr; max-width: 1600px; margin: 0 auto; background: var(--panel); }
+  .side { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; background: var(--panel); }
+  .side-head { height: 59px; display: flex; align-items: center; justify-content: space-between; padding: 0 14px 0 18px; flex: none; }
+  .side-head h1 { margin: 0; font-size: 20px; font-weight: 700; }
+  .menu { position: absolute; right: 8px; top: 44px; background: var(--head); border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.35); z-index: 5; min-width: 170px; padding: 6px 0; }
+  .menu button { display: block; width: 100%; text-align: left; padding: 9px 20px; }
+  .menu button:hover { background: var(--select); }
+  .search { margin: 0 12px 8px; display: flex; align-items: center; gap: 12px; background: var(--search); border-radius: 8px; padding: 0 12px; height: 35px; flex: none; }
+  .search svg { width: 17px; height: 17px; color: var(--icon); flex: none; }
+  .search input { background: none; padding: 0; border: 0; height: 100%; font-size: 14px; }
+  .search input:focus { border: 0; }
+  .lista { overflow-y: auto; flex: 1; padding: 0 8px 8px; }
+  .fila { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 8px 10px; border-radius: 10px; }
+  .fila:hover { background: var(--hover); }
+  .fila.sel { background: var(--select); }
+  .fila.off .av, .fila.off .t { opacity: .5; }
+  .av { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 16px; color: var(--gold); background: #0a0a0a; }
+  .t { flex: 1; min-width: 0; line-height: 1.3; }
+  .t .n { font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .t .d { color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .conv { display: flex; flex-direction: column; min-height: 0; background: var(--chat); position: relative; }
+  .conv-head { height: 59px; display: flex; align-items: center; gap: 12px; padding: 0 16px; background: var(--chat); border-bottom: 1px solid var(--line); flex: none; }
+  .conv-head .av { width: 34px; height: 34px; font-size: 14px; }
+  .conv-head .n { font-size: 15px; font-weight: 600; line-height: 18px; }
+  .conv-head .d { color: var(--muted); font-size: 12.5px; line-height: 15px; }
+  .back { display: none; }
+  .sp { flex: 1; }
+
+  /* ---- conversacion estilo chat de IA ---- */
+  #chat { flex: 1; overflow-y: auto; padding: 24px 20px 12px; scroll-behavior: smooth; outline: none; }
+  .col { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; min-height: 100%; }
+  .turno-user { align-self: flex-end; max-width: 82%; background: var(--user); border-radius: 18px; padding: 10px 16px; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .turno-user .media { display: block; max-width: 280px; max-height: 280px; border-radius: 10px; margin: 0 0 8px; cursor: zoom-in; object-fit: cover; }
+  .turno-bot { align-self: stretch; }
+  .avance { align-self: stretch; border: 1px solid #ddb25b; border-radius: 14px; padding: 14px 16px; }
+  .avance b { display: block; margin-bottom: 4px; overflow-wrap: anywhere; }
+  .avance p { margin: 0 0 10px; color: var(--muted); font-size: .9rem; }
+  .avance .barra { display: flex; gap: 3px; height: 14px; }
+  .avance .barra i { flex: 1; background: rgba(221,178,91,.2); }
+  .avance .barra i.lleno { background: #ddb25b; }
+  .avance .barra i.sigue { animation: latir .8s steps(2) infinite; }
+  .avance video { width: 100%; max-width: 280px; border-radius: 10px; display: block; }
+  @keyframes latir { 50% { background: #ddb25b; } }
+  .turno-bot .acciones { display: flex; gap: 2px; margin-top: 6px; color: var(--muted); }
+  .turno-bot .acciones .ibtn { width: 32px; height: 32px; }
+  .turno-bot .acciones svg { width: 18px; height: 18px; }
+  .puntos { display: inline-flex; gap: 5px; padding: 8px 2px; }
+  .puntos i { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); animation: salto 1.2s infinite ease-in-out; }
+  .puntos i:nth-child(2) { animation-delay: .15s; } .puntos i:nth-child(3) { animation-delay: .3s; }
+  @keyframes salto { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-4px); } }
+  .doc { display: flex; align-items: center; gap: 10px; background: var(--select); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; color: inherit; text-decoration: none; }
+  .doc svg { width: 26px; height: 26px; color: var(--muted); flex: none; }
+  .doc span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ---- markdown ---- */
+  .md > :first-child { margin-top: 0; } .md > :last-child { margin-bottom: 0; }
+  .md p { margin: 0 0 12px; }
+  .md h1, .md h2, .md h3, .md h4 { line-height: 1.3; margin: 20px 0 8px; font-weight: 650; }
+  .md h1 { font-size: 1.45em; } .md h2 { font-size: 1.28em; } .md h3 { font-size: 1.12em; } .md h4 { font-size: 1em; }
+  .md ul, .md ol { margin: 0 0 12px; padding-left: 24px; }
+  .md li { margin: 3px 0; } .md li > p { margin: 0; }
+  .md a { color: var(--link); }
+  .md strong { font-weight: 650; }
+  .md hr { border: 0; border-top: 1px solid var(--line); margin: 18px 0; }
+  .md blockquote { margin: 0 0 12px; padding: 2px 14px; border-left: 3px solid var(--accent); color: var(--muted); }
+  .md code { background: var(--code); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; font: 13.5px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .md pre { background: var(--code); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; overflow-x: auto; margin: 0 0 14px; }
+  .md pre code { background: none; border: 0; padding: 0; }
+  .tabla { overflow-x: auto; margin: 4px 0 16px; border: 1px solid var(--line); border-radius: 10px; }
+  .md table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .md th { background: var(--th); text-align: left; font-weight: 600; white-space: nowrap; }
+  .md th, .md td { padding: 8px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .md tr:last-child td { border-bottom: 0; }
+  .md tbody tr:nth-child(even) td { background: color-mix(in srgb, var(--th) 45%, transparent); }
+
+  .borrador { border: 1px solid var(--line); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; background: var(--code); }
+  .borrador input, .borrador textarea { font-size: 14px; resize: vertical; }
+  .borrador div { display: flex; gap: 10px; }
+  .borrador .descartar { border: 1px solid var(--line); border-radius: 24px; padding: 8px 18px; color: var(--muted); }
+
+  .confirmar { display: flex; gap: 10px; }
+  .confirmar .descartar { border: 1px solid var(--line); border-radius: 24px; padding: 8px 22px; color: var(--muted); }
+
+  /* ---- bandeja: propuestas y piezas ---- */
+  #btnBandeja { position: relative; }
+  #contador { position: absolute; top: 2px; right: 0; min-width: 17px; height: 17px; border-radius: 9px; background: var(--accent); color: var(--on-accent); font-size: 11px; font-weight: 700; line-height: 17px; padding: 0 4px; }
+  .bandeja { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100%); background: var(--panel); border-left: 1px solid var(--line); z-index: 15; display: flex; flex-direction: column; box-shadow: -8px 0 28px rgba(0,0,0,.22); }
+  .bandeja header { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-bottom: 2px solid var(--accent); }
+  .bandeja .cont { overflow-y: auto; padding: 12px 14px 24px; display: flex; flex-direction: column; gap: 10px; }
+  .bandeja h4 { margin: 8px 0 0; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .item { border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; background: var(--code); flex: none; }
+  .item b { display: block; overflow-wrap: anywhere; }
+  .item p { margin: 4px 0 8px; color: var(--muted); font-size: 13.5px; }
+  .item video, .item img { display: block; width: 100%; max-height: 420px; object-fit: contain; border-radius: 8px; background: #000; margin: 6px 0; }
+  .item .botones { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .item .botones button { padding: 6px 14px; font-size: 14px; border-radius: 18px; }
+  .item .botones .descartar { border: 1px solid var(--line); color: var(--muted); }
+  .item a { color: var(--link); font-size: 13.5px; }
+
+  /* ---- pantalla vacia ---- */
+  .vacio { margin: auto; text-align: center; padding: 20px 0; }
+  .vacio .av { width: 56px; height: 56px; font-size: 24px; margin: 0 auto 14px; }
+  .vacio h2 { margin: 0 0 6px; font-size: 22px; font-weight: 600; }
+  .vacio p { margin: 0 0 20px; color: var(--muted); }
+  .sugs { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+  .sugs button { border: 1px solid var(--line); border-radius: 18px; padding: 8px 14px; color: var(--muted); font-size: 14px; }
+  .sugs button:hover { background: var(--hover); color: var(--text); }
+
+  /* ---- caja de escribir ---- */
+  .caja { padding: 8px 20px calc(14px + env(safe-area-inset-bottom)); }
+  .caja-in { max-width: 780px; margin: 0 auto; background: var(--input); border: 1px solid var(--line); border-radius: 26px; padding: 8px 10px; display: flex; flex-direction: column; }
+  .caja-in:focus-within { border-color: color-mix(in srgb, var(--accent) 60%, var(--line)); }
+  .prev { display: flex; align-items: center; gap: 10px; padding: 4px 6px 8px; }
+  .prev img { height: 56px; width: 56px; object-fit: cover; border-radius: 8px; }
+  .prev .ico { height: 56px; width: 56px; border-radius: 8px; background: var(--select); display: grid; place-items: center; color: var(--muted); }
+  .prev .ico svg { width: 26px; height: 26px; }
+  .prev .nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+  .fila-in { display: flex; align-items: flex-end; gap: 4px; }
+  .fila-in textarea { background: transparent; border: 0; resize: none; height: 40px; max-height: 160px; padding: 9px 8px; overflow-y: hidden; font-size: 15px; line-height: 22px; }
+  .fila-in textarea:focus { border: 0; }
+  .fila-in textarea::placeholder { color: var(--muted); }
+  .fila-in .ibtn { width: 40px; height: 40px; }
+  #enviar { background: var(--accent); color: var(--on-accent); } #enviar:hover { background: var(--accent); filter: brightness(1.1); }
+  .ibtn.rec { color: #fff; background: #d93025; animation: pulso 1.1s infinite; }
+  @keyframes pulso { 50% { box-shadow: 0 0 0 9px rgba(217,48,37,.25); } }
+  .aviso-pie { text-align: center; color: var(--muted); font-size: 12px; margin-top: 8px; }
+  .adj-menu { position: absolute; bottom: 92px; left: max(20px, calc(50% - 390px)); background: var(--head); border-radius: 12px; padding: 8px 0; box-shadow: 0 4px 16px rgba(0,0,0,.4); z-index: 6; min-width: 190px; }
+  .adj-menu button { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 18px; }
+  .adj-menu button:hover { background: var(--select); }
+  .adj-menu .c { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+  .adj-menu .c svg { width: 19px; height: 19px; }
+  .adj-menu .c { background: #0a0a0a; color: var(--gold); }
+  .av { border: 1px solid var(--gold); }
+  .conv-head { border-bottom: 2px solid var(--gold); }
+
+  .visor { position: fixed; inset: 0; background: rgba(11,20,26,.94); z-index: 20; display: grid; place-items: center; padding: 20px; }
+  .visor img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  .visor > .ibtn { position: absolute; top: 12px; right: 12px; color: #e9edef; }
+  .camara video { max-width: 100%; max-height: calc(100% - 90px); border-radius: 8px; background: #000; }
+  .camara .barra { position: absolute; bottom: 20px; display: flex; gap: 22px; align-items: center; color: #e9edef; }
+  .camara .ibtn { color: #e9edef; }
+  .disparo { width: 64px; height: 64px; border-radius: 50%; background: #fff; border: 5px solid rgba(255,255,255,.45); background-clip: padding-box; }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+        #chat { padding: 16px 12px 8px; }
+    .caja { padding: 6px 10px calc(10px + env(safe-area-inset-bottom)); }
+    .turno-user { max-width: 90%; }
+    .adj-menu { left: 12px; }
+  }
+</style>
+<link rel="stylesheet" href="crm.css">
+<link rel="stylesheet" href="scraper.css">
+</head>
+<body>
+
+<section id="login" class="login">
+  <div class="card">
+    <h2>Agencia</h2>
+    <p>Acceso restringido.</p>
+    <form id="loginForm">
+      <label for="email">Correo</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="pass">Clave</label>
+      <input id="pass" type="password" autocomplete="current-password" required>
+      <div id="nuevaWrap" class="hidden">
+        <label for="nueva">Clave nueva (12 caracteres o más, con mayúscula, minúscula y número)</label>
+        <input id="nueva" type="password" autocomplete="new-password" minlength="12">
+      </div>
+      <button class="primary" id="entrar" type="submit">Entrar</button>
+      <div id="loginError" class="error" role="alert"></div>
+    </form>
+  </div>
+</section>
+
+<div id="app" class="app hidden">
+  <nav class="rail" aria-label="Secciones">
+    <button type="button" id="irChat" class="on" title="Dolores" aria-label="Dolores"><svg viewBox="0 0 24 24"><path d="M4 3h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 1-2zm3 6h10V7H7v2zm0 4h7v-2H7v2z"/></svg></button>
+    <button type="button" id="irCrm" title="CRM y administración" aria-label="CRM y administración"><svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm10 0h8v5h-8V3zm0 7h8v11h-8V10zM3 13h8v8H3v-8z"/></svg></button>
+    <button type="button" id="irTax" title="Tax Deed" aria-label="Tax Deed"><svg viewBox="0 0 24 24"><path d="M12 3 2 11h3v10h5v-6h4v6h5V11h3L12 3z"/></svg></button>
+    <button type="button" id="salir" title="Cerrar sesión" aria-label="Cerrar sesión"><svg viewBox="0 0 24 24"><path d="M10.1 15.6 11.5 17l5-5-5-5-1.4 1.4 2.6 2.6H3v2h9.7l-2.6 2.6zM19 3H5a2 2 0 0 0-2 2v4h2V5h14v14H5v-4H3v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/></svg></button>
+    <button type="button" id="btnTema" title="Modo noche" aria-label="Cambiar entre modo claro y noche" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.39 5.39 0 0 1-4.4 2.26 5.4 5.4 0 0 1-5.4-5.4c0-1.81.89-3.42 2.26-4.4A9 9 0 0 0 12 3z"/></svg></button>
+  </nav>
+
+  <main class="conv">
+    <div class="conv-head">
+      <div class="av" id="hAv">★</div>
+      <div><div class="n" id="hNombre"></div><div class="d" id="hDesc"></div></div>
+      <div class="sp"></div>
+      <button class="ibtn" id="btnBandeja" type="button" title="Propuestas de Dolores y piezas creadas" aria-label="Bandeja de Dolores">
+        <svg viewBox="0 0 24 24"><path d="M12 22a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg>
+        <span id="contador" class="hidden"></span>
+      </button>
+      <button class="ibtn" id="btnLimpiar" type="button" title="Limpiar conversación (se oculta, no se borra)" aria-label="Limpiar conversación">
+        <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zm2-10h8v10H8V9zm7.5-5-1-1h-5l-1 1H5v2h14V4z"/></svg>
+      </button>
+      <button class="ibtn" id="btnVoz" type="button" title="Leer las respuestas en voz alta" aria-label="Leer en voz alta" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+      </button>
+    </div>
+
+    <div id="chat" aria-live="polite"><div class="col" id="col"></div></div>
+
+    <div class="adj-menu hidden" id="adjMenu">
+      <button type="button" id="optDoc"><span class="c"><svg viewBox="0 0 24 24"><path d="M6 2h8l6 6v14H6V2zm7 1.5V9h5.5L13 3.5zM8 13h8v1.6H8V13zm0 3.4h8V18H8v-1.6z"/></svg></span>Documento</button>
+      <button type="button" id="optFoto"><span class="c"><svg viewBox="0 0 24 24"><path d="M3 5h18v14H3V5zm2 2v8.2l3.5-4 3 3.4 2.5-2.6L19 16.6V7H5zm11 1.2a1.6 1.6 0 1 1 0 3.2 1.6 1.6 0 0 1 0-3.2z"/></svg></span>Fotos</button>
+      <button type="button" id="optCam"><span class="c"><svg viewBox="0 0 24 24"><path d="M9 3L7.2 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9zm3 5.5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg></span>Cámara</button>
+    </div>
+
+    <form class="caja" id="sendForm">
+      <div class="caja-in">
+        <div class="prev hidden" id="prev"></div>
+        <div class="fila-in">
+          <button class="ibtn" id="btnAdj" type="button" title="Adjuntar" aria-label="Adjuntar"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+          <textarea id="texto" rows="1" placeholder="Escribe a este agente…" aria-label="Mensaje" maxlength="4000"></textarea>
+          <button class="ibtn" id="btnMic" type="button" title="Toca una vez para dictar; se envía solo al terminar" aria-label="Dictar mensaje">
+            <svg viewBox="0 0 24 24"><path d="M11.999 14.942c2.001 0 3.531-1.53 3.531-3.531V4.35c0-2.001-1.53-3.531-3.531-3.531S8.469 2.35 8.469 4.35v7.061c0 2.001 1.53 3.531 3.53 3.531zm6.238-3.53c0 3.531-2.942 6.002-6.237 6.002s-6.237-2.471-6.237-6.002H3.761c0 4.001 3.178 7.297 7.061 7.885v3.884h2.354v-3.884c3.884-.588 7.061-3.884 7.061-7.885h-2z"/></svg>
+          </button>
+          <button class="ibtn hidden" id="enviar" type="submit" aria-label="Enviar"><svg viewBox="0 0 24 24"><path d="M12 4l7 7-1.4 1.4L13 7.8V20h-2V7.8l-4.6 4.6L5 11z"/></svg></button>
+        </div>
+      </div>
+      <div class="aviso-pie">Dolores puede equivocarse. Verifica los datos importantes.</div>
+    </form>
+  </main>
+
+  <section id="sc" aria-label="Tax Deed"></section>
+
+  <section class="crm" aria-label="CRM">
+    <nav class="crm-menu" id="crmMenu"></nav>
+    <div class="crm-main" id="crmMain"></div>
+  </section>
+</div>
+
+<input type="file" id="inFoto" accept="image/*" class="hidden">
+<input type="file" id="inDoc" accept=".pdf,.txt,.csv,.md,.docx,application/pdf,text/plain,text/csv,text/markdown" class="hidden">
+
+<script src="vendor/marked.min.js"></script>
+<script src="vendor/purify.min.js"></script>
+<script src="taxdeed.js"></script>
+<script src="scraper.js"></script>
+<script src="crm.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+let cfg = null, idToken = null, sesion = null;
+let agentes = [], actual = "principal", pendiente = null, ocupado = false;
+const guardar = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} };
+const leer = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const AVATAR_COLORES = { principal: "#0a0a0a", reuniones: "#0a0a0a", propiedades: "#0a0a0a", clientes: "#0a0a0a", conocimiento: "#0a0a0a", correo: "#0a0a0a" };
+const SUGERENCIAS = {
+  principal: ["¿Qué tenemos pendiente?", "¿Qué correos nuevos hay?", "¿Qué lotes tenemos?", "Busca un contacto"],
+};
+const ICONO_X = '<svg viewBox="0 0 24 24"><path d="M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4l5.6 5.6L5 17.6 6.4 19l5.6-5.6 5.6 5.6 1.4-1.4-5.6-5.6z"/></svg>';
+const ICONO_DOC = '<svg viewBox="0 0 24 24"><path d="M6 2h8l6 6v14H6V2zm7 1.5V9h5.5L13 3.5z"/></svg>';
+const ICONO_COPIAR = '<svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12V1zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11v14z"/></svg>';
+const ICONO_VOZ = '<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>';
+const ICONO_OK = '<svg viewBox="0 0 24 24"><path d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z"/></svg>';
+
+/* ---------------- Cognito ---------------- */
+async function cognito(accion, cuerpo) {
+  const r = await fetch(`https://cognito-idp.${cfg.region}.amazonaws.com/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-amz-json-1.1", "X-Amz-Target": `AWSCognitoIdentityProviderService.${accion}` },
+    body: JSON.stringify(cuerpo),
+  });
+  const datos = await r.json();
+  if (!r.ok) throw new Error(datos.message || datos.__type || "Error de acceso");
+  return datos;
+}
+async function renovar() {
+  const refresh = leer("refresh");
+  if (!refresh) return false;
+  try {
+    const r = await cognito("InitiateAuth", { AuthFlow: "REFRESH_TOKEN_AUTH", ClientId: cfg.client_id, AuthParameters: { REFRESH_TOKEN: refresh } });
+    idToken = r.AuthenticationResult.IdToken;
+    return true;
+  } catch (e) { guardar("refresh", null); return false; }
+}
+async function api(cuerpo, ruta = "/asistente") {
+  const llamar = () => fetch(`${cfg.api_url}${ruta}`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: idToken }, body: JSON.stringify(cuerpo) });
+  let r = await llamar();
+  if (r.status === 401 && (await renovar())) r = await llamar();
+  if (r.status === 401) { location.reload(); throw new Error("sesion"); }
+  const datos = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(datos.error || "No pude responder. Intenta de nuevo.");
+  return datos;
+}
+
+$("loginForm").addEventListener("submit", async (ev) => {
+  ev.preventDefault();
+  $("loginError").textContent = "";
+  $("entrar").disabled = true;
+  try {
+    if (sesion) {
+      const r = await cognito("RespondToAuthChallenge", {
+        ChallengeName: "NEW_PASSWORD_REQUIRED", ClientId: cfg.client_id, Session: sesion,
+        ChallengeResponses: { USERNAME: $("email").value.trim(), NEW_PASSWORD: $("nueva").value },
+      });
+      sesion = null;
+      return alEntrar(r.AuthenticationResult);
+    }
+    const r = await cognito("InitiateAuth", {
+      AuthFlow: "USER_PASSWORD_AUTH", ClientId: cfg.client_id,
+      AuthParameters: { USERNAME: $("email").value.trim(), PASSWORD: $("pass").value },
+    });
+    if (r.ChallengeName === "NEW_PASSWORD_REQUIRED") {
+      sesion = r.Session;
+      $("nuevaWrap").classList.remove("hidden");
+      $("nueva").required = true;
+      $("loginError").textContent = "Es tu primer ingreso: elige una clave nueva.";
+      $("nueva").focus();
+      return;
+    }
+    if (r.ChallengeName) throw new Error("Este acceso pide un paso adicional que la página aún no soporta.");
+    alEntrar(r.AuthenticationResult);
+  } catch (e) { $("loginError").textContent = e.message; }
+  finally { $("entrar").disabled = false; }
+});
+document.addEventListener("click", () => $("adjMenu").classList.add("hidden"));
+$("salir").addEventListener("click", () => { guardar("refresh", null); location.reload(); });
+
+async function alEntrar(auth) {
+  idToken = auth.IdToken;
+  if (auth.RefreshToken) guardar("refresh", auth.RefreshToken);
+  $("login").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  abrir("principal");
+  cargarBandeja();
+  if (leer("modo") === "crm") modo(true);
+  if (leer("modo") === "tax") modoTax();
+}
+
+/* ---------------- markdown seguro (marked + DOMPurify, alojados en el mismo sitio) ---------------- */
+if (window.DOMPurify) {
+  DOMPurify.addHook("afterSanitizeAttributes", (n) => { if (n.tagName === "A") { n.setAttribute("target", "_blank"); n.setAttribute("rel", "noopener noreferrer"); } });
+}
+function mdHtml(texto) {
+  const bruto = window.marked ? marked.parse(texto, { gfm: true, breaks: true }) : null;
+  const div = document.createElement("div");
+  div.className = "md";
+  if (!bruto || !window.DOMPurify) { div.textContent = texto; return div; }
+  div.innerHTML = DOMPurify.sanitize(bruto, { USE_PROFILES: { html: true } });
+  div.querySelectorAll("table").forEach((t) => {
+    const titulos = [...t.querySelectorAll("thead th")].map((x) => x.textContent);
+    t.querySelectorAll("tbody tr").forEach((tr) => [...tr.children].forEach((td, i) => td.setAttribute("data-th", titulos[i] || "")));
+  });
+  div.querySelectorAll("table").forEach((t) => { const w = document.createElement("div"); w.className = "tabla"; t.replaceWith(w); w.appendChild(t); });
+  return div;
+}
+
+/* ---------------- mensajes ---------------- */
+function limpiarVacio() { const v = $("col").querySelector(".vacio"); if (v) v.remove(); }
+function bajar() { $("chat").scrollTop = $("chat").scrollHeight; }
+function visor(src) {
+  const v = document.createElement("div"); v.className = "visor";
+  const img = document.createElement("img"); img.src = src; img.alt = "Imagen adjunta";
+  const x = document.createElement("button"); x.className = "ibtn"; x.type = "button"; x.setAttribute("aria-label", "Cerrar"); x.innerHTML = ICONO_X;
+  v.append(img, x); v.addEventListener("click", () => v.remove()); document.body.appendChild(v);
+}
+function elAdjunto(adj) {
+  if (adj.tipo.startsWith("image/")) { const i = document.createElement("img"); i.className = "media"; i.src = adj.url; i.alt = adj.nombre; i.addEventListener("click", () => visor(adj.url)); return i; }
+  const d = document.createElement(adj.url ? "a" : "div"); d.className = "doc"; if (adj.url) { d.href = adj.url; d.target = "_blank"; d.rel = "noopener noreferrer"; }
+  d.innerHTML = ICONO_DOC; const s = document.createElement("span"); s.textContent = adj.nombre; d.appendChild(s); return d;
+}
+function turnoUsuario(texto, adj, fecha) {
+  limpiarVacio();
+  const d = document.createElement("div"); d.className = "turno-user";
+  if (fecha) d.title = fecha.toLocaleString("es");
+  if (adj) d.appendChild(elAdjunto(adj));
+  if (texto) d.appendChild(document.createTextNode(texto));
+  $("col").appendChild(d); bajar(); return d;
+}
+function botonAccion(icono, titulo, fn) {
+  const b = document.createElement("button"); b.type = "button"; b.className = "ibtn"; b.title = titulo; b.setAttribute("aria-label", titulo); b.innerHTML = icono;
+  b.addEventListener("click", () => fn(b)); return b;
+}
+function turnoAgente(texto, fecha) {
+  limpiarVacio();
+  const d = document.createElement("div"); d.className = "turno-bot";
+  if (fecha) d.title = fecha.toLocaleString("es");
+  d.appendChild(mdHtml(texto));
+  const a = document.createElement("div"); a.className = "acciones";
+  a.appendChild(botonAccion(ICONO_COPIAR, "Copiar", async (b) => { try { await navigator.clipboard.writeText(texto); b.innerHTML = ICONO_OK; setTimeout(() => (b.innerHTML = ICONO_COPIAR), 1400); } catch (e) {} }));
+  a.appendChild(botonAccion(ICONO_VOZ, "Leer en voz alta", () => hablar(texto, true)));
+  d.appendChild(a);
+  $("col").appendChild(d); bajar(); return d;
+}
+function escribiendo() {
+  limpiarVacio();
+  const d = document.createElement("div"); d.className = "turno-bot";
+  d.innerHTML = '<span class="puntos" aria-label="Escribiendo"><i></i><i></i><i></i></span>';
+  $("col").appendChild(d); bajar(); return d;
+}
+function aviso(t) { turnoAgente(t); }
+
+function pantallaVacia(a) {
+  const v = document.createElement("div"); v.className = "vacio";
+  const av = document.createElement("div"); av.className = "av"; av.textContent = a.icono; av.style.background = AVATAR_COLORES[a.id] || "#0a0a0a";
+  const h = document.createElement("h2"); h.textContent = a.nombre;
+  const p = document.createElement("p"); p.textContent = a.descripcion || "Escribe, habla o adjunta un archivo.";
+  const s = document.createElement("div"); s.className = "sugs";
+  (SUGERENCIAS[a.id] || []).forEach((t) => { const b = document.createElement("button"); b.type = "button"; b.textContent = t; b.addEventListener("click", () => enviar(t, null)); s.appendChild(b); });
+  v.append(av, h, p, s); $("col").appendChild(v);
+}
+
+const DOLORES = { id: "principal", nombre: "Dolores", icono: "D", descripcion: "Tu asistente de la agencia" };
+async function abrir(id) {
+  actual = "principal"; quitarAdjunto();
+  const a = DOLORES;
+  $("hNombre").textContent = a.nombre; $("hDesc").textContent = a.descripcion; $("hAv").textContent = a.icono;
+  $("texto").placeholder = "Escribe a Dolores…";
+  $("col").textContent = "";
+  try {
+    const h = (await api({ accion: "historial", agente: id })).mensajes;
+    if (!h.length) pantallaVacia(a);
+    h.forEach((m) => {
+      const d = new Date(m.ts);
+      if (m.rol === "usuario") turnoUsuario(m.contenido === "(archivo adjunto)" ? "" : m.contenido, m.adjunto, d); else { turnoAgente(m.contenido, d); if (m.fichas && m.fichas.length) pintarFichas(m.fichas, $("col")); }
+    });
+    pintarBorradores((await api({ accion: "borradores" })).borradores);
+  } catch (e) { aviso("No pude cargar la conversación."); }
+  bajar(); $("texto").focus();
+}
+
+/* ---------------- cambio entre agentes y CRM ---------------- */
+window.Agencia = { llamar: (ruta, cuerpo) => api(cuerpo, ruta) };
+function modoTax() {
+  $("app").classList.remove("modo-crm");
+  $("app").classList.add("modo-tax");
+  ["irChat", "irCrm"].forEach((i) => $(i).classList.remove("on"));
+  $("irTax").classList.add("on");
+  guardar("modo", "tax");
+  window.SCRAPER.abrir();
+}
+$("irTax").addEventListener("click", modoTax);
+
+function modo(crm) {
+  $("app").classList.remove("modo-tax");
+  $("irTax").classList.remove("on");
+  document.querySelectorAll(".sc-ficha, .sc-visor").forEach((e) => e.remove());
+  $("app").classList.toggle("modo-crm", crm);
+  $("irCrm").classList.toggle("on", crm);
+  $("irChat").classList.toggle("on", !crm);
+  guardar("modo", crm ? "crm" : "chat");
+  if (crm && window.CRM) window.CRM.abrir();
+}
+$("irCrm").addEventListener("click", () => modo(true));
+$("irChat").addEventListener("click", () => modo(false));
+
+/* ---------------- modo claro / noche ---------------- */
+function tema(noche) {
+  if (noche) document.documentElement.dataset.tema = "noche"; else delete document.documentElement.dataset.tema;
+  guardar("tema", noche ? "noche" : "claro");
+  $("btnTema").setAttribute("aria-pressed", noche);
+  $("btnTema").title = noche ? "Modo claro" : "Modo noche";
+  document.querySelector('meta[name="theme-color"]').content = noche ? "#0a0a0a" : "#ffffff";
+}
+tema(leer("tema") === "noche");
+$("btnTema").addEventListener("click", () => tema(document.documentElement.dataset.tema !== "noche"));
+
+/* borradores de correo: se editan, se envian o se descartan desde aqui */
+function pintarBorradores(lista) {
+  document.querySelectorAll(".borrador").forEach((e) => e.remove());
+  (lista || []).forEach((b) => {
+    limpiarVacio();
+    const caja = document.createElement("div"); caja.className = "borrador";
+    const titulo = document.createElement("b");
+    titulo.textContent = (b.estado === "incierto" ? "Revisa Enviados antes de reintentar · " : "Borrador sin enviar · ") + "desde " + b.buzon;
+    const para = document.createElement("input"); para.value = (b.para || []).join(", "); para.setAttribute("aria-label", "Para");
+    const asunto = document.createElement("input"); asunto.value = b.asunto; asunto.setAttribute("aria-label", "Asunto");
+    const texto = document.createElement("textarea"); texto.value = b.texto; texto.rows = 6; texto.setAttribute("aria-label", "Texto del correo");
+    const si = document.createElement("button"); si.type = "button"; si.className = "primary"; si.textContent = "Enviar";
+    const no = document.createElement("button"); no.type = "button"; no.className = "descartar"; no.textContent = "Descartar";
+    si.addEventListener("click", async () => {
+      si.disabled = no.disabled = true;
+      try {
+        const r = await api({ accion: "enviar_borrador", id: b.id, para: para.value, asunto: asunto.value, texto: texto.value });
+        caja.remove(); turnoAgente("Correo enviado a " + r.para.join(", ") + " · " + r.asunto);
+      } catch (e) { si.disabled = no.disabled = false; aviso(e.message); }
+    });
+    no.addEventListener("click", async () => { try { await api({ accion: "descartar_borrador", id: b.id }); caja.remove(); } catch (e) { aviso(e.message); } });
+    const nota = document.createElement("small"); nota.textContent = ((b.adjuntos || []).length ? "Adjuntos: " + b.adjuntos.join(", ") + ". " : "") + "La firma de " + b.buzon + " se agrega sola al enviar.";
+    const fila = document.createElement("div"); fila.append(si, no);
+    caja.append(titulo, para, asunto, texto, nota, fila);
+    $("col").appendChild(caja);
+  });
+  bajar();
+}
+
+function pintarConfirmacion(mostrar) {
+  if (!mostrar) return;
+  const caja = document.createElement("div"); caja.className = "confirmar";
+  [["Sí, hazlo", "sí", "primary"], ["No", "no", "descartar"]].forEach(([rotulo, texto, clase]) => {
+    const b = document.createElement("button"); b.type = "button"; b.className = clase; b.textContent = rotulo;
+    b.addEventListener("click", () => enviar(texto, null)); caja.appendChild(b);
+  });
+  $("col").appendChild(caja); bajar();
+}
+
+async function enviar(texto, adj) {
+  if (ocupado) return;
+  ocupado = true;
+  document.querySelectorAll(".confirmar").forEach((e) => e.remove());
+  turnoUsuario(texto, adj ? { nombre: adj.nombre, tipo: adj.tipo, url: adj.vista } : null);
+  const espera = escribiendo();
+  $("enviar").disabled = true;
+  try {
+    const cuerpo = { accion: "preguntar", agente: actual, pregunta: texto };
+    if (adj) cuerpo.adjunto = { nombre: adj.nombre, tipo: adj.tipo, datos: adj.datos };
+    const r = await api(cuerpo);
+    espera.remove(); turnoAgente(r.respuesta); hablar(r.respuesta, false);
+    pintarBorradores(r.borradores);
+    pintarConfirmacion(r.confirmar);
+    if (r.fichas && r.fichas.length) pintarFichas(r.fichas, $("col"));
+    cargarBandeja();
+  } catch (e) { espera.remove(); turnoAgente(e.message || "No hay conexión con el asistente."); }
+  finally { ocupado = false; $("enviar").disabled = false; $("texto").focus(); }
+}
+/* ---------------- bandeja: propuestas de Dolores y piezas creadas ---------------- */
+function el(tag, props, ...hijos) {
+  const e = Object.assign(document.createElement(tag), props || {});
+  hijos.flat(Infinity).forEach((h) => { if (h != null && h !== false) e.append(h.nodeType ? h : document.createTextNode(String(h))); });
+  return e;
+}
+let bandeja = null;
+/* avance del video, visible en el chat mientras se hace */
+const tarjetas = new Map();
+let turnoAvance = null;
+function pintarAvance(piezas) {
+  let activos = 0;
+  piezas.filter((p) => p.tipo === "video").reverse().forEach((p) => {
+    const activo = p.estado === "en_cola" || p.estado === "generando";
+    let t = tarjetas.get(p.pieza_id);
+    // los videos recien terminados siguen en el chat aunque se recargue la pagina (la fecha llega en UTC)
+    const reciente = p.estado === "listo" && Date.now() - Date.parse(/Z|\+\d\d:\d\d$/.test(p.fecha) ? p.fecha : p.fecha + "Z") < 2 * 3600e3;
+    if (!t && !activo && !reciente) return;
+    if (!t) { t = el("div", { className: "avance" }); tarjetas.set(p.pieza_id, t); }
+    if (!t.isConnected) { $("col").append(t); bajar(); }
+    if (activo) activos++;
+    if (t.dataset.fin) return;
+    t.textContent = "";
+    const url = (n) => (p.archivos.find((a) => a.nombre === n) || {}).url;
+    if (p.estado === "listo" && url("video.mp4")) {
+      t.dataset.fin = "1";
+      t.append(el("b", {}, "🎬 Listo: " + p.titulo), el("video", { controls: true, playsInline: true, preload: "metadata", src: url("video.mp4"), poster: url("portada.jpg") || "" }));
+      bajar(); return;
+    }
+    if (p.estado === "error") { t.dataset.fin = "1"; t.append(el("b", {}, "No se pudo hacer: " + p.titulo), el("p", {}, p.detalle || "Inténtalo de nuevo.")); return; }
+    const cola = p.estado === "en_cola";
+    const avance = cola ? 0 : Math.max(5, p.progreso || 5);
+    const texto = cola ? "Prendiendo el equipo en la nube (1 a 2 minutos)…" : `${p.paso || "Haciendo el video"} · ${avance}%`;
+    t.append(el("b", {}, "🎬 Haciendo: " + p.titulo), el("p", {}, texto),
+      el("div", { className: "barra" }, Array.from({ length: 20 }, (_, i) => el("i", { className: i < Math.floor(avance / 5) ? "lleno" : i === Math.floor(avance / 5) ? "sigue" : "" }))));
+  });
+  clearTimeout(turnoAvance);
+  if (activos) turnoAvance = setTimeout(cargarBandeja, 4000);
+}
+
+async function cargarBandeja() {
+  try {
+    const d = await api({ accion: "bandeja" });
+    pintarAvance(d.piezas);
+    $("contador").textContent = d.propuestas.length;
+    $("contador").classList.toggle("hidden", !d.propuestas.length);
+    if (bandeja) pintarBandeja(d);
+  } catch (e) { if (bandeja) bandeja.textContent = e.message; }
+}
+function pintarBandeja(d) {
+  bandeja.textContent = "";
+  bandeja.append(el("h4", {}, "Dolores propone"));
+  if (!d.propuestas.length) bandeja.append(el("p", {}, "Sin propuestas nuevas. Pídele «propón ideas» cuando quieras."));
+  d.propuestas.forEach((p) => {
+    const resolver = async (decision) => { await api({ accion: "propuesta", id: p.id, decision }); await cargarBandeja(); };
+    bandeja.append(el("div", { className: "item" }, el("b", {}, p.titulo), el("p", {}, `${p.tipo} · ${p.motivo}`),
+      el("div", { className: "botones" },
+        el("button", { type: "button", className: "primary", onclick: async () => { await resolver("aceptada"); cerrarBandeja(); modo(false); enviar(p.pedido, null); } }, "Hacerlo"),
+        el("button", { type: "button", className: "descartar", onclick: () => resolver("descartada") }, "Descartar"))));
+  });
+  bandeja.append(el("h4", {}, "Videos, pósters y PDF"));
+  if (!d.piezas.length) bandeja.append(el("p", {}, "Todavía no hay piezas."));
+  d.piezas.forEach((p) => {
+    const url = (n) => (p.archivos.find((a) => a.nombre === n) || {}).url;
+    const medio = p.tipo === "video" && url("video.mp4") ? el("video", { controls: true, preload: "none", src: url("video.mp4"), poster: url("portada.jpg") || "" })
+      : p.tipo === "poster" && url("poster.png") ? el("img", { src: url("poster.png"), alt: p.titulo, loading: "lazy" }) : null;
+    const estado = p.estado === "listo" ? `USD ${Number(p.costo_usd).toFixed(3)}` : p.estado === "generando" ? "generando…" : p.estado === "en_cola" ? "preparando en la nube…" : "falló" + (p.detalle ? ": " + p.detalle : "");
+    bandeja.append(el("div", { className: "item" }, el("b", {}, p.titulo), el("p", {}, `${p.tipo} · ${p.marca} · ${estado}`), medio,
+      el("div", { className: "botones" }, p.archivos.filter((a) => a.nombre !== "portada.jpg").map((a) => el("a", { href: a.url, target: "_blank", rel: "noopener noreferrer" }, "Descargar " + a.nombre)))));
+  });
+}
+function cerrarBandeja() { document.querySelectorAll(".bandeja").forEach((e) => e.remove()); bandeja = null; }
+$("btnBandeja").addEventListener("click", () => {
+  if (bandeja) { cerrarBandeja(); return; }
+  bandeja = el("div", { className: "cont" }, "Cargando…");
+  const cerrar = el("button", { type: "button", className: "ibtn", onclick: cerrarBandeja }, "✕");
+  cerrar.setAttribute("aria-label", "Cerrar");
+  document.body.append(el("aside", { className: "bandeja" }, el("header", {}, el("b", {}, "Bandeja de Dolores"), cerrar), bandeja));
+  cargarBandeja();
+});
+setInterval(() => { if (idToken && !document.hidden) cargarBandeja(); }, 5 * 60 * 1000);
+
+/* limpiar: oculta la conversacion de la pantalla (y del contexto del agente); los datos siguen guardados */
+async function limpiarConversacion() {
+  if (!confirm("¿Limpiar esta conversación? Deja de verse; el registro se conserva.")) return;
+  try {
+    await api({ accion: "limpiar", agente: actual });
+    $("texto").value = ""; ajustar();
+    await abrir(actual);
+  } catch (e) { aviso(e.message); }
+}
+$("btnLimpiar").addEventListener("click", limpiarConversacion);
+
+$("sendForm").addEventListener("submit", (ev) => {
+  ev.preventDefault();
+  const t = $("texto").value.trim();
+  if (!t && !pendiente) return;
+  if (/^\/?(limpiar|(borrar|limpiar) (la )?(conversaci[oó]n|chat))$/i.test(t)) { limpiarConversacion(); return; }
+  const adj = pendiente; quitarAdjunto();
+  $("texto").value = ""; ajustar(); enviar(t, adj);
+});
+$("texto").addEventListener("keydown", (ev) => { if (ev.key === "Enter" && !ev.shiftKey) { ev.preventDefault(); $("sendForm").requestSubmit(); } });
+
+/* con la caja vacia se ve el microfono; con texto o adjunto, la flecha de enviar */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let escuchando = false;
+function ajustar() {
+  const t = $("texto"); t.style.height = "40px";
+  const h = Math.max(40, Math.min(t.scrollHeight, 160)); t.style.height = h + "px";  // con la app oculta scrollHeight es 0 t.style.overflowY = t.scrollHeight > 160 ? "auto" : "hidden";
+  const mostrarMic = !!SR && (escuchando || (!t.value.trim() && !pendiente));
+  $("btnMic").classList.toggle("hidden", !mostrarMic);
+  $("enviar").classList.toggle("hidden", mostrarMic);
+}
+$("texto").addEventListener("input", ajustar);
+
+/* ---------------- adjuntos: fotos, camara y documentos ---------------- */
+const MAX_BYTES = 4 * 1024 * 1024;
+const aBase64 = (blob) => new Promise((res, rej) => { const f = new FileReader(); f.onload = () => res(String(f.result).split(",")[1]); f.onerror = rej; f.readAsDataURL(blob); });
+async function comprimir(fuente, nombre) {
+  const bmp = await createImageBitmap(fuente, { imageOrientation: "from-image" });
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+  const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.82));
+  return { nombre: nombre.replace(/\.[^.]+$/, "") + ".jpg", tipo: "image/jpeg", datos: await aBase64(blob), vista: URL.createObjectURL(blob) };
+}
+function mostrarAdjunto() {
+  const p = $("prev"); p.textContent = "";
+  if (!pendiente) { p.classList.add("hidden"); ajustar(); return; }
+  if (pendiente.tipo.startsWith("image/")) { const i = document.createElement("img"); i.src = pendiente.vista; i.alt = ""; p.appendChild(i); }
+  else { const d = document.createElement("div"); d.className = "ico"; d.innerHTML = ICONO_DOC; p.appendChild(d); }
+  const n = document.createElement("div"); n.className = "nom"; n.textContent = pendiente.nombre; p.appendChild(n);
+  const x = document.createElement("button"); x.type = "button"; x.className = "ibtn"; x.setAttribute("aria-label", "Quitar adjunto"); x.innerHTML = ICONO_X;
+  x.addEventListener("click", quitarAdjunto); p.appendChild(x);
+  p.classList.remove("hidden"); ajustar(); $("texto").focus();
+}
+function quitarAdjunto() { pendiente = null; $("inFoto").value = ""; $("inDoc").value = ""; mostrarAdjunto(); }
+async function tomarArchivo(f, esFoto) {
+  if (!f) return;
+  try {
+    if (f.type.startsWith("image/") && esFoto !== false) pendiente = await comprimir(f, f.name || "foto.jpg");
+    else {
+      if (f.size > MAX_BYTES) { aviso("El archivo pesa más de 4 MB."); return; }
+      pendiente = { nombre: f.name, tipo: f.type || "application/octet-stream", datos: await aBase64(f), vista: null };
+    }
+    mostrarAdjunto();
+  } catch (e) { aviso("No pude leer ese archivo."); }
+}
+$("btnAdj").addEventListener("click", (e) => { e.stopPropagation(); $("adjMenu").classList.toggle("hidden"); });
+$("adjMenu").addEventListener("click", (e) => e.stopPropagation());
+$("optFoto").addEventListener("click", () => { $("adjMenu").classList.add("hidden"); $("inFoto").click(); });
+$("optDoc").addEventListener("click", () => { $("adjMenu").classList.add("hidden"); $("inDoc").click(); });
+$("inFoto").addEventListener("change", (e) => tomarArchivo(e.target.files[0], true));
+$("inDoc").addEventListener("change", (e) => tomarArchivo(e.target.files[0], false));
+document.addEventListener("paste", (e) => { const f = [...((e.clipboardData && e.clipboardData.files) || [])].find((x) => x.type.startsWith("image/")); if (f) tomarArchivo(f, true); });
+
+let flujo = null, frontal = false;
+async function abrirCamara() {
+  $("adjMenu").classList.add("hidden");
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { $("inFoto").setAttribute("capture", "environment"); $("inFoto").click(); return; }
+  const v = document.createElement("div"); v.className = "visor camara";
+  const video = document.createElement("video"); video.autoplay = true; video.playsInline = true; video.muted = true;
+  const barra = document.createElement("div"); barra.className = "barra";
+  const cerrar = document.createElement("button"); cerrar.type = "button"; cerrar.className = "ibtn"; cerrar.setAttribute("aria-label", "Cerrar cámara"); cerrar.innerHTML = ICONO_X;
+  const disparo = document.createElement("button"); disparo.type = "button"; disparo.className = "disparo"; disparo.setAttribute("aria-label", "Tomar foto");
+  const girar = document.createElement("button"); girar.type = "button"; girar.className = "ibtn"; girar.setAttribute("aria-label", "Cambiar cámara");
+  girar.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 5V1L7 6l5 5V7a5 5 0 0 1 5 5 5 5 0 0 1-.8 2.7l1.5 1.5A7 7 0 0 0 19 12a7 7 0 0 0-7-7zm-5 .3A7 7 0 0 0 5 12a7 7 0 0 0 7 7v4l5-5-5-5v4a5 5 0 0 1-5-5c0-1 .3-1.9.8-2.7L7 5.3z"/></svg>';
+  barra.append(cerrar, disparo, girar); v.append(video, barra);
+  const parar = () => { if (flujo) flujo.getTracks().forEach((t) => t.stop()); flujo = null; v.remove(); };
+  const iniciar = async () => {
+    if (flujo) flujo.getTracks().forEach((t) => t.stop());
+    flujo = await navigator.mediaDevices.getUserMedia({ video: { facingMode: frontal ? "user" : "environment" }, audio: false });
+    video.srcObject = flujo;
+  };
+  try { document.body.appendChild(v); await iniciar(); }
+  catch (e) { parar(); aviso("No pude abrir la cámara. Revisa el permiso del navegador."); return; }
+  cerrar.addEventListener("click", parar);
+  girar.addEventListener("click", async () => { frontal = !frontal; try { await iniciar(); } catch (e) {} });
+  disparo.addEventListener("click", async () => {
+    const c = document.createElement("canvas"); c.width = video.videoWidth; c.height = video.videoHeight; c.getContext("2d").drawImage(video, 0, 0);
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.9));
+    parar(); tomarArchivo(new File([blob], "foto-" + Date.now() + ".jpg", { type: "image/jpeg" }), true);
+  });
+}
+$("optCam").addEventListener("click", abrirCamara);
+
+/* ---------------- voz (navegador: gratis, sin servidor) ---------------- */
+let reconocedor = null, leerEnVoz = leer("voz") === "1";
+function pintarVoz() { $("btnVoz").classList.toggle("on", leerEnVoz); $("btnVoz").setAttribute("aria-pressed", leerEnVoz); }
+pintarVoz();
+$("btnVoz").addEventListener("click", () => { leerEnVoz = !leerEnVoz; guardar("voz", leerEnVoz ? "1" : "0"); if (!leerEnVoz) speechSynthesis.cancel(); pintarVoz(); });
+function hablar(texto, forzar) {
+  if ((!leerEnVoz && !forzar) || !("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(texto.replace(/https?:\/\/\S+/g, "enlace").replace(/[*_#`|>-]/g, " "));
+  u.lang = "es-ES"; const v = speechSynthesis.getVoices().find((x) => x.lang.startsWith("es")); if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+if (SR) {
+  $("btnMic").addEventListener("click", () => {
+    if (escuchando) { reconocedor.stop(); return; }
+    speechSynthesis.cancel();
+    reconocedor = new SR(); reconocedor.lang = "es-ES"; reconocedor.interimResults = true; reconocedor.continuous = false;
+    const base = $("texto").value ? $("texto").value + " " : "";
+    reconocedor.onstart = () => { escuchando = true; $("btnMic").classList.add("rec"); ajustar(); };
+    reconocedor.onresult = (e) => { let t = ""; for (const r of e.results) t += r[0].transcript; $("texto").value = base + t; ajustar(); };
+    reconocedor.onerror = (e) => { if (e.error === "not-allowed") aviso("Permite el micrófono en el navegador para hablar."); };
+    reconocedor.onend = () => { escuchando = false; $("btnMic").classList.remove("rec"); ajustar(); const t = $("texto").value.trim(); if (t) $("sendForm").requestSubmit(); };
+    reconocedor.start();
+  });
+} else { $("btnMic").classList.add("hidden"); }
+
+ajustar();
+(async () => {
+  try { cfg = await (await fetch("config.json", { cache: "no-store" })).json(); }
+  catch (e) { $("loginError").textContent = "No se pudo cargar la configuración."; return; }
+  if (await renovar()) alEntrar({ IdToken: idToken });
+})();
+</script>
+</body>
+</html>

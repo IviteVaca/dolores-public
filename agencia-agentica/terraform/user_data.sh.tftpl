@@ -1,0 +1,74 @@
+#!/bin/bash
+# Arranque de la instancia de Mongo: disco de datos, Docker, configuracion, secretos y docker compose.
+# Se ejecuta una sola vez (cloud-init). Registro en /var/log/agencia-mongo-setup.log
+set -euo pipefail
+exec > >(tee -a /var/log/agencia-mongo-setup.log) 2>&1
+echo "== inicio $(date -u +%FT%TZ)"
+
+# 1) Disco de datos (EBS) montado en /data
+DISK="/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_${volume_id_sin_guion}"
+for i in $(seq 1 60); do
+  [ -e "$DISK" ] && break
+  sleep 5
+done
+[ -e "$DISK" ] || { echo "no aparece el disco de datos $DISK"; exit 1; }
+blkid "$DISK" > /dev/null 2>&1 || mkfs.xfs -L agencia-data "$DISK"
+mkdir -p /data
+grep -q 'LABEL=agencia-data' /etc/fstab || echo 'LABEL=agencia-data /data xfs defaults,nofail 0 2' >> /etc/fstab
+mount -a
+mountpoint -q /data
+
+# 2) Docker y el plugin de Compose (version y hash fijados)
+dnf install -y docker jq
+mkdir -p /etc/docker
+cat > /etc/docker/daemon.json <<'EOF_DAEMON'
+{ "data-root": "/data/docker", "log-driver": "json-file", "log-opts": { "max-size": "10m", "max-file": "3" } }
+EOF_DAEMON
+systemctl enable --now docker
+mkdir -p /usr/local/lib/docker/cli-plugins
+PLUGIN=/usr/local/lib/docker/cli-plugins/docker-compose
+curl -fsSL -o "$PLUGIN" "https://github.com/docker/compose/releases/download/${compose_version}/docker-compose-linux-${compose_arch}"
+echo "${compose_sha256}  $PLUGIN" | sha256sum -c -
+chmod +x "$PLUGIN"
+docker compose version
+
+# 3) Archivos de configuracion
+mkdir -p /opt/agencia-mongo
+cd /opt/agencia-mongo
+cat > docker-compose.yml <<'EOF_COMPOSE'
+${compose_yml}
+EOF_COMPOSE
+cat > mongod.conf <<'EOF_MONGOD'
+${mongod_conf}
+EOF_MONGOD
+cat > mongot.yml <<'EOF_MONGOT'
+${mongot_yml}
+EOF_MONGOT
+cat > bootstrap.js <<'EOF_BOOTSTRAP'
+${bootstrap_js}
+EOF_BOOTSTRAP
+cat > init-collections.js <<'EOF_INIT'
+${init_collections_js}
+EOF_INIT
+
+# 4) Secretos: se leen de Secrets Manager y se guardan solo en .env (permisos 600)
+SECRET=$(aws secretsmanager get-secret-value --secret-id "${secret_arn}" --region "${region}" --query SecretString --output text)
+umask 077
+{
+  echo "MONGO_KEYFILE=$(echo "$SECRET" | jq -r .keyfile)"
+  echo "MONGOT_PASSWORD=$(echo "$SECRET" | jq -r .mongot_password)"
+  echo "MONGO_ROOT_PASSWORD=$(echo "$SECRET" | jq -r .root_password)"
+  echo "MONGO_APP_PASSWORD=$(echo "$SECRET" | jq -r .app_password)"
+} > .env
+umask 022
+
+# 5) Arranque
+docker compose up -d
+for i in $(seq 1 60); do
+  STATE=$(docker inspect -f '{{.State.Status}}' agencia-mongo-inicio-1 2> /dev/null || true)
+  [ "$STATE" = "exited" ] && break
+  sleep 5
+done
+echo "inicio: estado=$STATE codigo=$(docker inspect -f '{{.State.ExitCode}}' agencia-mongo-inicio-1 2> /dev/null || echo '?')"
+docker compose ps -a
+echo "== fin $(date -u +%FT%TZ)"

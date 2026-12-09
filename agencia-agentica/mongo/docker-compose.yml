@@ -1,0 +1,87 @@
+name: agencia-mongo
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  # Escribe el keyfile del replica set y la clave de mongot con los permisos que exigen.
+  secretos:
+    image: alpine:3.20
+    restart: "no"
+    environment:
+      MONGO_KEYFILE: ${MONGO_KEYFILE:?falta MONGO_KEYFILE}
+      MONGOT_PASSWORD: ${MONGOT_PASSWORD:?falta MONGOT_PASSWORD}
+    command:
+      - sh
+      - -c
+      - |
+        set -eu
+        umask 077
+        printf '%s' "$$MONGO_KEYFILE" > /s/keyfile
+        printf '%s' "$$MONGOT_PASSWORD" > /s/mongot_password
+        chown 1000:1000 /s/keyfile
+        chmod 400 /s/keyfile /s/mongot_password
+    volumes:
+      - secretos:/s
+    logging: *logging
+
+  mongod:
+    image: mongodb/mongodb-community-server:9.0.8-ubi9
+    restart: unless-stopped
+    depends_on:
+      secretos:
+        condition: service_completed_successfully
+    command: ["mongod", "--config", "/etc/mongod.conf"]
+    ports:
+      - "${MONGO_PUERTO:-27017}:27017"
+    volumes:
+      - mongo_data:/data/db
+      - ./mongod.conf:/etc/mongod.conf:ro
+      - secretos:/secretos:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--port", "27017", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+    logging: *logging
+
+  # Busqueda vectorial. Reintenta hasta que inicio cree su usuario en mongod.
+  mongot:
+    image: mongodb/mongodb-community-search:1.79.1
+    restart: unless-stopped
+    depends_on:
+      mongod:
+        condition: service_healthy
+    volumes:
+      - mongot_data:/data/mongot
+      - ./mongot.yml:/mongot-on-prem/config.default.yml:ro
+      - secretos:/secretos:ro
+    logging: *logging
+
+  # Comparte la red de mongod para usar la excepcion de localhost en el primer arranque.
+  # Es idempotente: se puede volver a ejecutar.
+  inicio:
+    image: mongodb/mongodb-community-server:9.0.8-ubi9
+    restart: "no"
+    depends_on:
+      mongod:
+        condition: service_healthy
+    network_mode: "service:mongod"
+    entrypoint: ["mongosh", "--quiet", "--nodb", "--file", "/bootstrap.js"]
+    environment:
+      MONGO_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?falta MONGO_ROOT_PASSWORD}
+      MONGOT_PASSWORD: ${MONGOT_PASSWORD:?falta MONGOT_PASSWORD}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?falta MONGO_APP_PASSWORD}
+    volumes:
+      - ./bootstrap.js:/bootstrap.js:ro
+      - ./init-collections.js:/init-collections.js:ro
+    logging: *logging
+
+volumes:
+  mongo_data:
+  mongot_data:
+  secretos:

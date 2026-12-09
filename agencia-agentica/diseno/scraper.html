@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scraper Tax Deed · diseño</title>
+<link rel="stylesheet" href="../frontend/vendor/leaflet.css">
+<style>
+:root { --bg:#fff; --panel:#f9f8f3; --texto:#0a0a0a; --muted:#6b675e; --linea:#e8e2d2; --oro:#ddb25b; --oro-suave:#f7efdc; --ok:#2e9e5b; --medio:#d99518; --alto:#d0452f; }
+:root.noche { --bg:#0a0a0a; --panel:#151410; --texto:#f4f1ea; --muted:#a39d8f; --linea:#2c2a23; --oro-suave:#2a2315; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--texto); font:15px/1.45 "Century Gothic", CenturyGothic, "Segoe UI", sans-serif; height:100dvh; display:flex; overflow:hidden; }
+button, input, select { font:inherit; color:inherit; }
+button { cursor:pointer; background:transparent; border:1px solid var(--linea); border-radius:999px; padding:7px 14px; }
+button:hover { border-color:var(--oro); }
+.oro { background:var(--oro); border-color:var(--oro); color:#0a0a0a; font-weight:700; }
+nav { width:66px; flex:none; background:var(--panel); border-right:1px solid var(--linea); display:flex; flex-direction:column; align-items:center; gap:12px; padding:14px 0; }
+nav button { width:46px; height:46px; border:0; border-radius:14px; display:flex; align-items:center; justify-content:center; padding:0; }
+nav button.on { background:var(--oro); color:#0a0a0a; }
+nav .abajo { margin-top:auto; }
+nav svg { width:24px; height:24px; fill:currentColor; }
+main { flex:1; min-width:0; display:flex; flex-direction:column; }
+header { border-bottom:2px solid var(--oro); padding:10px 18px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+header h1 { font-size:18px; margin:0 14px 0 0; }
+header h1 small { display:block; font-weight:400; font-size:12px; color:var(--muted); }
+.tabs { display:flex; gap:6px; flex-wrap:wrap; }
+.tabs button.on { background:var(--oro); border-color:var(--oro); color:#0a0a0a; font-weight:700; }
+.filtros { display:flex; gap:8px; flex-wrap:wrap; padding:10px 18px; border-bottom:1px solid var(--linea); }
+.filtros input, .filtros select { background:var(--panel); border:1px solid var(--linea); border-radius:999px; padding:7px 14px; min-width:0; }
+.cuenta { margin-left:auto; align-self:center; color:var(--muted); font-size:13px; }
+section.vista { flex:1; min-height:0; overflow:auto; display:none; }
+section.vista.on { display:block; }
+
+/* descubrir: una propiedad por pantalla */
+#descubrir { scroll-snap-type:y mandatory; }
+.slide { height:100%; scroll-snap-align:start; scroll-snap-stop:always; display:grid; grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr); gap:18px; padding:16px 18px; }
+.slide .imagen { position:relative; border-radius:20px; overflow:hidden; background:var(--oro-suave); min-height:0; cursor:zoom-in; }
+.slide .imagen img { width:100%; height:100%; object-fit:cover; display:block; }
+.pin { position:absolute; left:50%; top:50%; width:46px; height:46px; margin:-23px 0 0 -23px; border:3px solid var(--oro); border-radius:50%; box-shadow:0 0 0 2px #0008; pointer-events:none; }
+.sello { position:absolute; top:14px; left:14px; background:#000b; color:#fff; border-radius:999px; padding:6px 14px; font-size:13px; }
+.info { display:flex; flex-direction:column; gap:10px; min-height:0; overflow:auto; }
+.info h2 { margin:0; font-size:20px; line-height:1.25; overflow-wrap:anywhere; }
+.precio { font-size:34px; font-weight:700; color:var(--oro); }
+.precio.assessed { color:var(--texto); }
+.par { display:flex; gap:28px; flex-wrap:wrap; }
+.dato { display:flex; justify-content:space-between; gap:10px; border-bottom:1px solid var(--linea); padding:6px 0; }
+.dato span { color:var(--muted); }
+.riesgo { font-weight:700; } .r-Bajo { color:var(--ok); } .r-Moderado { color:var(--medio); } .r-Alto, .r-Imposible { color:var(--alto); }
+.acciones { display:flex; gap:10px; flex-wrap:wrap; margin-top:6px; }
+.redondo { width:58px; height:58px; font-size:24px; padding:0; border-width:2px; }
+.redondo.on { background:var(--oro); border-color:var(--oro); color:#0a0a0a; }
+.ayuda { color:var(--muted); font-size:12px; }
+
+/* registro */
+.rejilla { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:14px; padding:16px 18px 90px; }
+.carta { border:1px solid var(--linea); border-radius:16px; overflow:hidden; cursor:pointer; background:var(--bg); }
+.carta:hover { border-color:var(--oro); }
+.carta img { width:100%; aspect-ratio:16/10; object-fit:cover; display:block; background:var(--oro-suave); }
+.carta div { padding:10px 12px; }
+.carta b { display:block; font-size:14px; overflow-wrap:anywhere; }
+.carta small { color:var(--muted); }
+.vacio { padding:40px 20px; text-align:center; color:var(--muted); }
+#mapa.on { display:block; } #lienzo { height:100%; }
+.leaflet-popup-content, .leaflet-control-layers { color:#0a0a0a; }
+
+/* ficha lateral */
+.ficha { position:fixed; top:0; right:0; bottom:0; width:min(480px,100%); background:var(--bg); border-left:2px solid var(--oro); z-index:1000; overflow:auto; padding:16px; transform:translateX(105%); transition:transform .22s; }
+.ficha.on { transform:none; box-shadow:-20px 0 50px #0005; }
+.ficha img { width:100%; border-radius:14px; cursor:zoom-in; }
+.ficha textarea { width:100%; min-height:70px; background:var(--panel); color:var(--texto); border:1px solid var(--linea); border-radius:12px; padding:10px; font:inherit; }
+a.enlace { border:1px solid var(--linea); border-radius:999px; padding:7px 14px; color:inherit; text-decoration:none; }
+a.enlace:hover { border-color:var(--oro); }
+
+/* visor */
+.visor { position:fixed; inset:0; background:#000e; z-index:1200; display:none; flex-direction:column; color:#fff; }
+.visor.on { display:flex; }
+.visor .barra { display:flex; gap:8px; align-items:center; padding:10px 14px; flex-wrap:wrap; }
+.visor .barra button { color:#fff; border-color:#fff5; }
+.visor .barra button.on { background:var(--oro); color:#0a0a0a; }
+.visor .caja { flex:1; min-height:0; display:flex; align-items:center; justify-content:center; padding:0 14px 14px; position:relative; }
+.visor img { max-width:100%; max-height:100%; border-radius:10px; }
+
+/* Dolores */
+.burbuja { position:fixed; right:18px; bottom:18px; z-index:1100; width:60px; height:60px; border-radius:50%; background:#0a0a0a; color:var(--oro); border:2px solid var(--oro); font-weight:700; font-size:22px; box-shadow:0 8px 24px #0006; padding:0; }
+.dolores { position:fixed; right:18px; bottom:90px; width:min(370px,calc(100% - 36px)); height:min(520px,calc(100dvh - 120px)); z-index:1100; background:var(--bg); border:2px solid var(--oro); border-radius:20px; display:none; flex-direction:column; overflow:hidden; box-shadow:0 20px 60px #0007; }
+.dolores.on { display:flex; }
+.dolores header { border-bottom:1px solid var(--linea); padding:10px 14px; justify-content:space-between; }
+.dolores .hilo { flex:1; overflow:auto; padding:12px; display:flex; flex-direction:column; gap:8px; }
+.msg { max-width:88%; padding:8px 12px; border-radius:14px; background:var(--panel); overflow-wrap:anywhere; }
+.msg.yo { align-self:flex-end; background:var(--oro-suave); }
+.dolores form { display:flex; gap:8px; padding:10px; border-top:1px solid var(--linea); }
+.dolores input { flex:1; min-width:0; background:var(--panel); border:1px solid var(--linea); border-radius:999px; padding:9px 14px; }
+
+/* scraper manual */
+.panel { max-width:720px; margin:0 auto; padding:20px 18px 90px; display:flex; flex-direction:column; gap:14px; }
+.bloque { border:1px solid var(--linea); border-radius:16px; padding:16px; }
+.bloque h3 { margin:0 0 10px; font-size:15px; }
+.chips { display:flex; flex-wrap:wrap; gap:8px; }
+.chips button.on { background:var(--oro-suave); border-color:var(--oro); }
+.nota { background:var(--oro-suave); border-radius:12px; padding:10px 14px; font-size:13px; }
+
+@media (max-width:760px) {
+  body { flex-direction:column-reverse; }
+  nav { width:100%; flex-direction:row; justify-content:space-around; border-right:0; border-top:1px solid var(--linea); padding:8px 0; }
+  nav .abajo { margin:0; }
+  main { min-height:0; }
+  header { padding:8px 12px; gap:6px; } header h1 small { display:none; } header h1 { width:100%; }
+  .tabs { flex-wrap:nowrap; overflow-x:auto; max-width:100%; scrollbar-width:none; } .tabs button { flex:0 0 auto; }
+  .filtros { flex-wrap:nowrap; overflow-x:auto; padding:8px 12px; scrollbar-width:none; }
+  .filtros input, .filtros select { flex:0 0 auto; width:150px; }
+  .cuenta { display:none; }
+  .slide { grid-template-columns:1fr; grid-template-rows:minmax(0,44%) minmax(0,1fr); gap:10px; padding:10px 12px; }
+  .precio { font-size:26px; }
+  .redondo { width:50px; height:50px; }
+  .burbuja { bottom:76px; right:12px; width:52px; height:52px; }
+  .dolores { bottom:136px; right:12px; height:min(440px,calc(100dvh - 160px)); }
+}
+</style>
+</head>
+<body>
+<nav aria-label="Secciones">
+  <button title="Chat con Dolores" id="navChat"><svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7l-5 4V6a2 2 0 0 1 2-2zm3 5v2h10V9H7zm0 4v2h7v-2H7z"/></svg></button>
+  <button title="CRM"><svg viewBox="0 0 24 24"><path d="M3 3h8v10H3V3zm10 0h8v6h-8V3zM3 15h8v6H3v-6zm10-4h8v10h-8V11z"/></svg></button>
+  <button class="on" title="Scraper Tax Deed"><svg viewBox="0 0 24 24"><path d="M12 3 2 11h3v10h5v-6h4v6h5V11h3L12 3z"/></svg></button>
+  <button class="abajo" title="Modo noche" id="noche"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9c0-.5 0-1-.1-1.400A7 7 0 0 1 13.400 3.100 9 9 0 0 0 12 3z"/></svg></button>
+</nav>
+
+<main>
+  <header>
+    <h1>Scraper Tax Deed<small>Diseño de prueba · datos reales al 25 nov 2026</small></h1>
+    <div class="tabs" id="tabs">
+      <button data-v="descubrir" class="on">Descubrir</button>
+      <button data-v="registro">Registro</button>
+      <button data-v="mapa">Mapa</button>
+      <button data-v="guardadas">Guardadas <span id="nGuardadas"></span></button>
+      <button data-v="scraper">Buscar nuevas</button>
+    </div>
+  </header>
+  <div class="filtros" id="filtros">
+    <input id="fZona" placeholder="Ciudad, condado o ZIP" aria-label="Zona">
+    <select id="fEstado" aria-label="Estado"><option value="">Todos los estados</option><option>FL</option><option>TX</option></select>
+    <input id="fDesde" type="number" min="0" step="500" inputmode="numeric" placeholder="Oferta desde $" aria-label="Oferta desde">
+    <input id="fHasta" type="number" min="0" step="500" inputmode="numeric" placeholder="Oferta hasta $" aria-label="Oferta hasta">
+    <select id="fRiesgo" aria-label="Riesgo de inundación"><option value="">Cualquier riesgo</option><option>Bajo</option><option>Moderado</option><option>Alto</option></select>
+    <select id="fOrden" aria-label="Orden"><option value="veces">Mejor assessed / oferta</option><option value="oferta">Oferta más baja</option><option value="fecha">Subasta más cercana</option></select>
+    <span class="cuenta" id="cuenta"></span>
+  </div>
+  <section class="vista on" id="descubrir"></section>
+  <section class="vista" id="registro"></section>
+  <section class="vista" id="mapa"><div id="lienzo"></div></section>
+  <section class="vista" id="guardadas"></section>
+  <section class="vista" id="scraper">
+    <div class="panel">
+      <div class="nota">Opcional: si no tocas nada, la búsqueda corre sola. Este panel todavía no ejecuta nada, es el diseño.</div>
+      <div class="bloque"><h3>1. Estados y condados</h3><div class="chips" id="condados"></div></div>
+      <div class="bloque"><h3>2. Fechas de subasta</h3><div class="chips"><button>Próximos 30 días</button><button class="on">Próximos 90 días</button><button>Todo lo publicado</button></div></div>
+      <div class="bloque"><h3>3. Qué hacer</h3><div class="chips"><button class="on">Revisar resultados anteriores primero</button><button class="on">Solo propiedades nuevas</button><button>Revisar riesgo de inundación</button></div></div>
+      <div class="bloque"><h3>4. Programación</h3><div class="chips"><button>Solo manual</button><button class="on">Una vez al día</button><button>Dos veces al día</button></div></div>
+      <button class="oro" id="correr">Iniciar búsqueda</button>
+      <div class="nota" id="avisoCorrer" hidden>En la versión real aquí verás el avance por condado (como el de los videos) y al final cuántas propiedades nuevas, redimidas y vendidas encontró.</div>
+    </div>
+  </section>
+</main>
+
+<aside class="ficha" id="ficha" aria-label="Ficha de la propiedad"></aside>
+<div class="visor" id="visor">
+  <div class="barra"><b id="vTitulo" style="flex:1;min-width:140px"></b><button data-z="0.00045">Cerca</button><button data-z="0.0012" class="on">Lote</button><button data-z="0.006">Barrio</button><button id="vAnt">◀</button><button id="vSig">▶</button><button id="vCerrar">✕</button></div>
+  <div class="caja"><img id="vImg" alt="Vista aérea de la propiedad"></div>
+</div>
+
+<button class="burbuja" id="burbuja" title="Preguntarle a Dolores" aria-label="Preguntarle a Dolores">D</button>
+<div class="dolores" id="dolores">
+  <header><b>Dolores</b><button id="cerrarD">✕</button></header>
+  <div class="hilo" id="hilo"><div class="msg">Estoy aquí mientras miras. En esta prueba solo entiendo cosas como «jacksonville», «menos de 10000», «riesgo bajo» o «guardadas»; en el sistema respondo como en el chat.</div></div>
+  <form id="formD"><input id="texD" placeholder="Pregunta sin salir de aquí…" aria-label="Pregunta"><button class="oro">Enviar</button></form>
+</div>
+
+<script src="../frontend/vendor/leaflet.js"></script>
+<script>
+const P = [{"id": 56, "direccion": "5611 EMPIRE DR 32505 , FL", "ciudad": "", "condado": "Escambia", "estado_us": "FL", "parcel": "441S302000008015", "fecha": "2027-01-06", "oferta": 6242.33, "avaluo": 122414.0, "veces": 19.6, "riesgo": "Bajo", "lat": 30.470295137432, "lon": -87.261600128126, "url": "https://escambia.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1503071&bypassPage=1", "legal": "BEG AT INTER OF E LI OF UNITED GAS CO R/W AND N LI OF MICHIGAN AVE NLY 92 DEG 20 MIN 2600 FT FOR POB ELY 200 FT TO W LI OF 66 FT RD N ALG W LI OF RD 50 FT WLY 200 FT S ALG E LI OF UNITED GAS CO R/W 50 FT TO POB OR 852 P 788 OR 8503 P 1479 OR 8503 P 1475"}, {"id": 1, "direccion": "647 N MYRTLE AVE JACKSONVILLE, FL 32204", "ciudad": "", "condado": "Duval", "estado_us": "FL", "parcel": "076629-0000", "fecha": "2027-01-13", "oferta": 6056.03, "avaluo": 7245.0, "veces": 1.2, "riesgo": "Bajo", "lat": 30.335789211076, "lon": -81.675947146695, "url": "https://duval.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1518796&bypassPage=1", "legal": "40-2S-26E .1\r\nE I HENDRICKS GRANT\r\nPT RECD O/R 17899-1595"}, {"id": 347, "direccion": "922 NE 19TH ST GAINESVILLE, FL 32641", "ciudad": "", "condado": "Alachua", "estado_us": "FL", "parcel": "10733-009-000", "fecha": "2026-12-08", "oferta": 20484.22, "avaluo": null, "veces": null, "riesgo": "Bajo", "lat": 29.660373251778, "lon": -82.300631717134, "url": "https://alachua.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1522159&bypassPage=1", "legal": "PINE RIDGE PB D-32 LOT 9 OR 1808/1109 SEE ALSO & OR 5141/3134 & OR 5143/1669 Section: 34 Township: 09 Range: 20"}, {"id": 601, "direccion": "16515 BLUE SHINE TRAIL, CYPRESS TX 77433", "ciudad": "", "condado": "Harris County Tax Sale", "estado_us": "TX", "parcel": "1280590010047", "fecha": "2026-12-01", "oferta": 565.44, "avaluo": 329868.0, "veces": 583.4, "riesgo": null, "lat": 30.015016982829, "lon": -95.763636247845, "url": "https://www.hctax.net/Property/listings/taxsalelisting", "legal": "LOT 47, BLOCK 01, OF FAIRFIELD VILLAGE NORTH, SECTION 8, AN ADDITION IN HARRIS COUNTY, TEXAS, ACCORDING TO THE MAP OR PLAT THEREOF RECORDED IN THE MAP RECORDS OF HARRIS COUNTY, TEXAS, UNDER CLERK'S FILM CODE NO. 599186, AS MODIFIED BY ANY SUPPLEMENTS THERETO OR REPLATS THEREOF, MORE COMMONLY KNOWN AS 16515 BLUE SHINE TRAIL, CYPRESS, TEXAS 77433"}, {"id": 372, "direccion": "12719 LONGCREST DR RIVERVIEW, FL 33579", "ciudad": "", "condado": "Hillsborough", "estado_us": "FL", "parcel": "0776844982", "fecha": "2026-12-10", "oferta": 1715.64, "avaluo": 328784.0, "veces": 191.6, "riesgo": null, "lat": 27.805469785983, "lon": -82.316716469322, "url": "https://hillsborough.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1521109&bypassPage=1", "legal": "SUMMERFIELD VILLAGE 1 TRACT 28 PHASE 3 AND 4 LOT 8 BLOCK B\nPLAT BK / PG : 85 / 84\nSEC - TWP - RGE : 09 - 31 - 20"}, {"id": 303, "direccion": "1409 WELLS RD BONIFAY, FL 32425", "ciudad": "", "condado": "Washington", "estado_us": "FL", "parcel": "00000000-00-5049-0005", "fecha": "2027-01-12", "oferta": 2320.33, "avaluo": 51299.0, "veces": 22.1, "riesgo": null, "lat": 30.730211552493, "lon": -85.69393424666, "url": "https://washington.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1511106&bypassPage=1", "legal": "25 4 15 5 ORB 920 P 514 S2 OF NW4 OF NW4 OF NE4, ORB 1142 P 540"}, {"id": 359, "direccion": "2264 HIBISCUS AVE MIDDLEBURG, FL 32068", "ciudad": "", "condado": "Clay", "estado_us": "FL", "parcel": "160524-005954-822-00", "fecha": "2026-12-02", "oferta": 10694.91, "avaluo": 219503.0, "veces": 20.5, "riesgo": null, "lat": 30.059464259182, "lon": -81.930560794697, "url": "https://clay.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1522722&bypassPage=1", "legal": "LOT 4 BLK 87 JACKSONVILLE SOUTH UNIT 2 AS REC O R 4325 PG 924"}, {"id": 493, "direccion": "32 BERKSHIRE B WEST PALM BEACH, FL 33417", "ciudad": "", "condado": "Palm Beach", "estado_us": "FL", "parcel": "00-42-43-23-27-002-0320", "fecha": "2026-12-16", "oferta": 5062.04, "avaluo": 92435.0, "veces": 18.3, "riesgo": null, "lat": 26.712479356951, "lon": -80.132335920171, "url": "https://palmbeach.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1522083&bypassPage=1", "legal": "BERKSHIRE B COND PAR 32"}, {"id": 341, "direccion": "810 FORESTDALE AVE PANAMA CITY, FL 32401", "ciudad": "", "condado": "Bay", "estado_us": "FL", "parcel": "15624-000-000", "fecha": "2026-12-01", "oferta": 6652.9, "avaluo": 92795.0, "veces": 13.9, "riesgo": null, "lat": 30.163056462939, "lon": -85.618707916843, "url": "https://bay.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1522151&bypassPage=1", "legal": "ROBINDALE LOT 5 BLK C ORB 1838 P 1902 ORB 2755 P 183 (118B3) ORB 2802 P 2253"}, {"id": 293, "direccion": "1116 40TH ST NW WINTER HAVEN, FL 33881", "ciudad": "", "condado": "Polk", "estado_us": "FL", "parcel": "25-28-24-3536-0000-4074", "fecha": "2026-12-17", "oferta": 8552.09, "avaluo": null, "veces": null, "riesgo": null, "lat": 28.034186765623, "lon": -81.77499482627, "url": "https://polk.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1517622&bypassPage=1", "legal": "DEERWOOD OR HARRIBEN INV CO PB 4 PG 49 BLK D LOT 7 THAT PT DESC AS BEG 100 FT W OF SE COR W 61 FT N 131 FT E 61 FT S 131 FT TO POB SUBJECT TO 2026 TAXES"}, {"id": 360, "direccion": "3950 NW 23 CIR BELL, FL 32619", "ciudad": "", "condado": "Gilchrist", "estado_us": "FL", "parcel": "180815-0073000B-0200", "fecha": "2026-12-15", "oferta": 20996.27, "avaluo": null, "veces": null, "riesgo": null, "lat": 29.795431339359, "lon": -82.846136533521, "url": "https://gilchrist.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1523642&bypassPage=1", "legal": "LOT 20 DESTIN UNREC SUBD 110/ 353 212/614 2003/105 2004/1159 UTIL EASEMENT 2006/3895 2009/ 4191 2009/4501 2010/5192 201321002874 201321004699 202321001599"}, {"id": 387, "direccion": "120 NE 20TH AVE CAPE CORAL, FL 33909", "ciudad": "", "condado": "Lee", "estado_us": "FL", "parcel": "08-44-24-C4-01510.0250", "fecha": "2026-12-01", "oferta": 3703.69, "avaluo": null, "veces": null, "riesgo": null, "lat": 26.65499303666, "lon": -81.933156566621, "url": "https://lee.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1521514&bypassPage=1", "legal": "LOT 25, BLOCK 1510, UNIT 17, CAPE CORAL SUBDIVISION, ACCORDING TO THE PLAT THEREOF RECORDED IN PLAT BOOK 19, PAGES 49 THROUGH 63, INCLUSIVE, IN THE PUBLIC RECORDS OF LEE COUNTY, FLORIDA."}, {"id": 528, "direccion": "1341 SUNDIAL PT WINTER SPRINGS, FL 32708", "ciudad": "", "condado": "Seminole", "estado_us": "FL", "parcel": "24-21-30-523-0500-0000", "fecha": "2026-12-03", "oferta": 30637.61, "avaluo": null, "veces": null, "riesgo": null, "lat": 28.645554021531, "lon": -81.271035729331, "url": "https://seminole.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1522280&bypassPage=1", "legal": "BLDG 5 WILLA SPRINGS OFFICE PARK (LOT 5) CONDOMINIUM ORB 6562 PG 1439"}, {"id": 246, "direccion": "1052 TRAMMEL BLVD 32505 , FL", "ciudad": "", "condado": "Escambia", "estado_us": "FL", "parcel": "261S302101001036", "fecha": "2027-05-05", "oferta": 5814.94, "avaluo": 113612.0, "veces": 19.5, "riesgo": "Bajo", "lat": 30.497934701074, "lon": -87.269575162081, "url": "https://escambia.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1504541&bypassPage=1", "legal": "BEG AT SE COR OF LT 36 SWLY ALG S LI OF LT 90 FT TO POB CONTINUE ALG SAME LI 45 FT NWLY 198 FT NELY PARL TO N LI OF LT 45 FT SELY 198 FT TO POB OR 8707 P 1458 PART OF LT 36 OLIVE HTS PB 2 P 69"}, {"id": 343, "direccion": "12787 NW US HWY 441 ALACHUA, FL 32615", "ciudad": "", "condado": "Alachua", "estado_us": "FL", "parcel": "05855-002-000", "fecha": "2026-12-01", "oferta": 56421.71, "avaluo": null, "veces": null, "riesgo": null, "lat": 29.772429950935, "lon": -82.434570638102, "url": "https://alachua.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1522140&bypassPage=1", "legal": "COM SE COR SEC W 1313.40 FT N 218.99 FT N 72 DEG 51 MIN 47 SEC W 171.11 FT NWLY ALG CURVE 143.66 FT POB NWLY ALG CURVE 1225.78 FT N 65 DEG 59 MIN 43 SEC W 58.07 FT N 23 DEG 58 MIN 58 SEC E 267.73 FT S 66 DEG 02 MIN 07 SEC E 549.33 FT S 24 DEG 03 MIN 59 SEC W 13.30 FT S 65 DEG 40 MIN 40 SEC E 731.31 FT S 23 DEG 41 MIN 21 SEC W 185.61 FT POB (LESS COM SE COR SEC W 1313.40 FT N 218.99 FT N 72 DEG W 171.11 FT NWLY ALG CURVE 143.66 FT POB NWLY ALG CURVE 558.42 FT N 23 SEC E 234.67 FT S 65 DEG E 556.80 FT S 23 DEG W 185.61 FT POB PER OR 4737/1850) OR 3529/0385 Section: 20 Township: 08 Range: 19"}, {"id": 585, "direccion": "2910 CEDARVILLE DRIVE, KINGWOOD TX 77345", "ciudad": "", "condado": "Harris County Tax Sale", "estado_us": "TX", "parcel": "1149580040007", "fecha": "2026-12-01", "oferta": 935.66, "avaluo": 516680.0, "veces": 552.2, "riesgo": null, "lat": 30.056144792628, "lon": -95.165005879716, "url": "https://www.hctax.net/Property/listings/taxsalelisting", "legal": "LOT 7, IN BLOCK 4, OR REPLAT OF SAND CREEK VILLAGE, SECTION TWO, A SUBDIVISION IN HARRIS COUNTY, TEXAS, ACCORDING TO THE MAP OR PLAT THEREOF RECORDED IN VOLUME 311, PAGE 17, OF THE MAP RECORDS OF HARRIS COUNTY, TEXAS, MORE COMMONLY KNOWN AS 2910 CEDARVILLE DRIVE, KINGWOOD, TEXAS 77345"}, {"id": 371, "direccion": "7706 DRAGON FLY LOOP GIBSONTON, FL 33534", "ciudad": "", "condado": "Hillsborough", "estado_us": "FL", "parcel": "0513580206", "fecha": "2026-12-10", "oferta": 20468.79, "avaluo": 388172.0, "veces": 19.0, "riesgo": null, "lat": 27.826318202705, "lon": -82.370957334444, "url": "https://hillsborough.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1521110&bypassPage=1", "legal": "SOUTH BAY LAKES UNIT 1 LOT 26 BLOCK 2\nPLAT BK / PG : 100 / 57\nSEC - TWP - RGE: 35 - 30 - 19"}, {"id": 297, "direccion": "4291 OLD SPANISH TRL CARYVILLE, FL 32427", "ciudad": "", "condado": "Washington", "estado_us": "FL", "parcel": "00000000-00-5760-0001", "fecha": "2026-12-01", "oferta": 2119.78, "avaluo": 40105.0, "veces": 18.9, "riesgo": null, "lat": 30.777231831896, "lon": -85.80254245159, "url": "https://washington.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1508930&bypassPage=1", "legal": "2 4 16 OR 367 P 434 SE1/4 OF SE1/4 S. OF NEW HWAY 90, ORB 1338 P 427"}, {"id": 280, "direccion": "619 SW 2ND ST BELLE GLADE, FL 33430", "ciudad": "", "condado": "Palm Beach", "estado_us": "FL", "parcel": "04-37-43-42-01-006-0230", "fecha": "2026-12-16", "oferta": 35399.01, "avaluo": 61160.0, "veces": 1.7, "riesgo": null, "lat": 26.680000183101, "lon": -80.671191840382, "url": "https://palmbeach.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1518971&bypassPage=1", "legal": "HIATUS PL 43/44-37 BLK 6 NLY 72.63 FT OF SLY 580.26 FT OF ELY 115.86 FT OF WLY 144.12 FT OF LT 1 BLK 6"}, {"id": 342, "direccion": "2014 CLAY AVE PANAMA CITY, FL 32405", "ciudad": "", "condado": "Bay", "estado_us": "FL", "parcel": "28768-000-000", "fecha": "2026-12-01", "oferta": 21470.51, "avaluo": 32040.0, "veces": 1.5, "riesgo": null, "lat": 30.185364369549, "lon": -85.692862459933, "url": "https://bay.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1523444&bypassPage=1", "legal": ""}, {"id": 294, "direccion": "8216 SIMPSON LN LAKELAND, FL 33809", "ciudad": "", "condado": "Polk", "estado_us": "FL", "parcel": "24-27-07-0000-0004-3420", "fecha": "2026-12-17", "oferta": 22315.51, "avaluo": null, "veces": null, "riesgo": null, "lat": 28.148043251191, "lon": -81.953589848664, "url": "https://polk.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1516460&bypassPage=1", "legal": "THE S 60 FT OF BEG 705 FT E & 825 FT N OF SW COR OF NW1/4 OF SW1/4 FOR BEG RUN N 194 FT E 225 FT S 194 FT W 225 FT TO BEG LESS E 25 FT FOR RD R/W SUBJECT TO 2026 TAXES"}, {"id": 388, "direccion": "2309 MOORE AVE ALVA, FL 33920", "ciudad": "", "condado": "Lee", "estado_us": "FL", "parcel": "01-44-27-L1-11044.0170", "fecha": "2026-12-01", "oferta": 17705.96, "avaluo": null, "veces": null, "riesgo": null, "lat": 26.684111317953, "lon": -81.575251933665, "url": "https://lee.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1521990&bypassPage=1", "legal": "LOTS 16, 17 AND 18, BLOCK 44, UNIT 11, SECTION 1, TOWNSHIP 44 SOUTH, RANGE 27 EAST, LEHIGH ACRES, AS RECORDED IN PLAT BOOK 15, PAGE 3, PUBLIC RECORDS OF LEE COUNTY, FLORIDA."}, {"id": 529, "direccion": "730 SEMINOLA BLVD CASSELBERRY, FL 32707", "ciudad": "", "condado": "Seminole", "estado_us": "FL", "parcel": "09-21-30-511-0000-0010", "fecha": "2026-12-03", "oferta": 13525.46, "avaluo": null, "veces": null, "riesgo": null, "lat": 28.677020491145, "lon": -81.322344854133, "url": "https://seminole.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1523051&bypassPage=1", "legal": "LOT 1 (LESS RD) REPLAT OF A PART OF SEMINOLA PARK PB 14 PG 4"}, {"id": 3, "direccion": "7483 NORTHPOINTE BLVD 32514 , FL", "ciudad": "", "condado": "Escambia", "estado_us": "FL", "parcel": "091S291500541018", "fecha": "2026-12-02", "oferta": 11217.19, "avaluo": 192663.0, "veces": 17.2, "riesgo": "Bajo", "lat": 30.505302378922, "lon": -87.173611949534, "url": "https://escambia.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1502295&bypassPage=1", "legal": "LT 54 BLK R NORTHPOINTE S/D UNIT 5 PB 11 P 57 A & B OR 4980 P 1289"}, {"id": 344, "direccion": "3705 SW 27TH ST UNIT 1125 GAINESVILLE, FL 32608", "ciudad": "", "condado": "Alachua", "estado_us": "FL", "parcel": "07294-201-125", "fecha": "2026-12-01", "oferta": 13332.94, "avaluo": null, "veces": null, "riesgo": null, "lat": 29.616724814942, "lon": -82.362481283098, "url": "https://alachua.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1522146&bypassPage=1", "legal": "WINDSOR PARK AT GAINESVILLE PH II CONDO BK 7 PG 1 UNIT 1125 AN UNDIV INT IN COMMON ELEMENTS OR 4758/764 Section: 00 Township: 10 Range: 19"}, {"id": 600, "direccion": "23719 BRECKENRIDGE FOREST DRIVE, SPRING TX 77373", "ciudad": "", "condado": "Harris County Tax Sale", "estado_us": "TX", "parcel": "1255250010024", "fecha": "2026-12-01", "oferta": 555.02, "avaluo": 266500.0, "veces": 480.2, "riesgo": null, "lat": 30.066037019533, "lon": -95.374382694347, "url": "https://www.hctax.net/Property/listings/taxsalelisting", "legal": "LOT TWENTY-FOUR (24), IN BLOCK ONE (1), OF BRECKENRIDGE FOREST, SECTION SIX (6), AN ADDITION IN HARRIS COUNTY, TEXAS, ACCORDING TO THE MAP OR PLAT THEREOF RECORDED IN FILM CODE NO. 560098 OF THE MAP RECORDS OF HARRIS COUNTY, TEXAS MORE COMMONLY KNOWN AS 23719 BRECKENRIDGE FOREST DRIVE, SPRING, TEXAS 77373 (HEREINAFTER THE \"PROPERTY\")"}, {"id": 365, "direccion": "3011 W ROBSON ST TAMPA, FL 33614", "ciudad": "", "condado": "Hillsborough", "estado_us": "FL", "parcel": "0250560000", "fecha": "2026-12-03", "oferta": 14919.7, "avaluo": 251285.0, "veces": 16.8, "riesgo": null, "lat": 28.01655547118, "lon": -82.492186666661, "url": "https://hillsborough.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1521118&bypassPage=1", "legal": "LAKE EGYPT ESTATES UNIT NO 2 LOT 18 BLOCK 4\nPLAT BK / PG : 33 / 74\nSEC - TWP - RGE : 27 - 28 - 18"}, {"id": 302, "direccion": "3302 LAKESHORE DR CHIPLEY, FL 32428", "ciudad": "", "condado": "Washington", "estado_us": "FL", "parcel": "00000000-00-4414-0312", "fecha": "2027-01-12", "oferta": 3692.17, "avaluo": 60586.0, "veces": 16.4, "riesgo": null, "lat": 30.547367382018, "lon": -85.710525875755, "url": "https://washington.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1511105&bypassPage=1", "legal": "LOT H-22, H-23 UNREC SUBDV AS DESC IN ORB 1138 P 935, ORB 1265 P 736, ORB 1265 P 739"}, {"id": 269, "direccion": "4430 COUNTRY GROVE BLVD WEST PALM BEACH, FL 33406", "ciudad": "", "condado": "Palm Beach", "estado_us": "FL", "parcel": "00-42-44-12-33-000-0130", "fecha": "2026-12-16", "oferta": 9062.83, "avaluo": null, "veces": null, "riesgo": null, "lat": 26.65731679335, "lon": -80.111878544016, "url": "https://palmbeach.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1518569&bypassPage=1", "legal": "COUNTRY GROVE COND UNIT 13 BLDG D"}, {"id": 389, "direccion": "2942 LAFAYETTE ST FORT MYERS, FL 33916", "ciudad": "", "condado": "Lee", "estado_us": "FL", "parcel": "19-44-25-P1-00317.0020", "fecha": "2026-12-01", "oferta": 9264.76, "avaluo": null, "veces": null, "riesgo": null, "lat": 26.634546957257, "lon": -81.853176388834, "url": "https://lee.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1521991&bypassPage=1", "legal": "LOT 2, BLOCK 17, OF THAT CERTAIN SUBDIVISION KNOWN AS FRANKLIN PARK, ACCORDING TO THE MAP OR PLAT THEREOF RECORDED IN PLAT BOOK 4, PAGE 72, PUBLIC RECORDS OF LEE COUNTY, FLORIDA."}, {"id": 530, "direccion": "401 REED AVE OVIEDO, FL 32765", "ciudad": "", "condado": "Seminole", "estado_us": "FL", "parcel": "11-21-31-503-0000-0370", "fecha": "2026-12-03", "oferta": 12075.14, "avaluo": null, "veces": null, "riesgo": null, "lat": 28.675020737172, "lon": -81.190604186584, "url": "https://seminole.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1522286&bypassPage=1", "legal": "S 75 FT OF E 46 FT OF LOT 37 + S 75 FT OF W 57 FT OF LOT 38 WASHINGTON HEIGHTS PB 3 PG 37"}, {"id": 103, "direccion": "51 S SRANT DR 32506 , FL", "ciudad": "", "condado": "Escambia", "estado_us": "FL", "parcel": "342S300960040001", "fecha": "2027-02-03", "oferta": 8732.51, "avaluo": 131875.0, "veces": 15.1, "riesgo": "Bajo", "lat": 30.414944589959, "lon": -87.273997892924, "url": "https://escambia.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1503652&bypassPage=1", "legal": "LT 4 BLK 1 GALVEZ GARDENS PB 3 P 3 OR 7871 P 111 CA 177"}, {"id": 345, "direccion": "2075 SE 2ND PL GAINESVILLE, FL 32641", "ciudad": "", "condado": "Alachua", "estado_us": "FL", "parcel": "11276-008-000", "fecha": "2026-12-01", "oferta": 5361.04, "avaluo": null, "veces": null, "riesgo": null, "lat": 29.649301294871, "lon": -82.297793057324, "url": "https://alachua.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1522155&bypassPage=1", "legal": "NEW GAINESVILLE PB A-66 S 100 FT OF W 100 FT OF E 130 FT OF N 380 FT OF LOT 72 OR 1894/1634 SEE ALSO OR 5144/2907 Section: 03 Township: 10 Range: 20"}, {"id": 579, "direccion": "18806 FOX KESTREL TRAIL, CYPRESS TX 77429", "ciudad": "", "condado": "Harris County Tax Sale", "estado_us": "TX", "parcel": "1369460010019", "fecha": "2026-12-01", "oferta": 938.1, "avaluo": 434070.0, "veces": 462.7, "riesgo": null, "lat": 30.041481091095, "lon": -95.640390998267, "url": "https://www.hctax.net/Property/listings/taxsalelisting", "legal": "LOT 19, BLOCK 1, HAYDEN LAKES SEC 7, A SUBDIVISION IN HARRIS COUNTY, TEXAS, ACCORDING TO THE MAP OR PLAT THEREOF RECORDED UNDER FILM CODE NO. 675445, MAP AND/OR PLAT RECORDS, HARRIS COUNTY, TEXAS MORE COMMONLY KNOWN AS 18806 FOX KESTREL TRAIL, CYPRESS, TEXAS 77429"}, {"id": 377, "direccion": "1415 OAKWOOD LN PLANT CITY, FL 33563", "ciudad": "", "condado": "Hillsborough", "estado_us": "FL", "parcel": "2050101022", "fecha": "2026-12-10", "oferta": 17512.03, "avaluo": 263231.0, "veces": 15.0, "riesgo": null, "lat": 27.997943337306, "lon": -82.136808862613, "url": "https://hillsborough.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1522510&bypassPage=1", "legal": "WALDEN LAKE SUBDIVISION UNIT 1 LOT 11 BLOCK 1\nPLAT BK / PG : 45 / 92\nSEC - TWP - RGE : 32 - 28 - 22"}, {"id": 295, "direccion": "3325 EAGLE CT CHIPLEY, FL 32428", "ciudad": "", "condado": "Washington", "estado_us": "FL", "parcel": "00000000-00-4151-0125", "fecha": "2026-12-01", "oferta": 9754.65, "avaluo": 159125.0, "veces": 16.3, "riesgo": null, "lat": 30.48570349457, "lon": -85.718434288968, "url": "https://washington.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1508929&bypassPage=1", "legal": "LOT B-125 LEISURE LAKES 1ST ADD REC PLAT ORB 878 P 536, ORB 1147 P 710"}, {"id": 270, "direccion": "7582 REGENCY LAKE DR 101 BOCA RATON, FL 33433", "ciudad": "", "condado": "Palm Beach", "estado_us": "FL", "parcel": "00-42-47-33-19-000-6101", "fecha": "2026-12-16", "oferta": 22164.55, "avaluo": null, "veces": null, "riesgo": null, "lat": 26.333083437775, "lon": -80.161251931479, "url": "https://palmbeach.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1518568&bypassPage=1", "legal": "REGENCY AT BOCA POINTE COND UNIT F-101"}, {"id": 390, "direccion": "4205 22ND ST SW LEHIGH ACRES, FL 33976", "ciudad": "", "condado": "Lee", "estado_us": "FL", "parcel": "03-45-26-02-00014.0090", "fecha": "2026-12-01", "oferta": 2316.99, "avaluo": null, "veces": null, "riesgo": null, "lat": 26.592218219943, "lon": -81.707453436414, "url": "https://lee.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1521992&bypassPage=1", "legal": "LOT 9, BLOCK 14, UNIT 2, SECTION 3, TOWNSHIP 45 SOUTH, RANGE 26 EAST, LEHIGH ACRES, FLORIDA, ACCORDING TO THE MAP OR PLAT THEREOF ON FILE IN THE OFFICE OF THE CLERK OF THE CIRCUIT COURT, RECORDED IN PLAT BOOK 15, PAGE 95, PUBLIC RECORDS, LEE COUNTY, FLORIDA."}, {"id": 531, "direccion": "488 BANYON TREE CIR MAITLAND, FL 32751", "ciudad": "", "condado": "Seminole", "estado_us": "FL", "parcel": "28-21-30-536-3900-2060", "fecha": "2026-12-03", "oferta": 38285.38, "avaluo": null, "veces": null, "riesgo": null, "lat": 28.628042384883, "lon": -81.320863067978, "url": "https://seminole.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1523052&bypassPage=1", "legal": "BLDG 39 UNIT 206 CARRINGTON PARK A CONDOMINIUM ORB 6280 PG 151"}, {"id": 73, "direccion": "4532 LANDES DR 32505 , FL", "ciudad": "", "condado": "Escambia", "estado_us": "FL", "parcel": "102S301000002029", "fecha": "2027-01-06", "oferta": 4652.32, "avaluo": 65595.0, "veces": 14.1, "riesgo": "Bajo", "lat": 30.459620141247, "lon": -87.258450900675, "url": "https://escambia.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1503101&bypassPage=1", "legal": "LT 2 BLK 29 LESS S 5 FT MONTCLAIR UNIT 3 PB 5 P 74 OR 6912 P 762 SEC 10/12 T 2S R 30W"}, {"id": 346, "direccion": "2441 NW 43RD ST 6A GAINESVILLE, FL 32606", "ciudad": "", "condado": "Alachua", "estado_us": "FL", "parcel": "06107-306-001", "fecha": "2026-12-01", "oferta": 26241.59, "avaluo": null, "veces": null, "riesgo": null, "lat": 29.675045543025, "lon": -82.388908994365, "url": "https://alachua.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1522775&bypassPage=1", "legal": "THORNEBROOK VILLAGE PHASE 2 OR 1570/1558 UNIT 6A & UNDIVIDED INTEREST IN COMMON ELEMENTS OR 5121/1949 Section: 26 Township: 09 Range: 19"}, {"id": 591, "direccion": "4211 BROOKHEAD TRAIL, HOUSTON TX 77066", "ciudad": "", "condado": "Harris County Tax Sale", "estado_us": "TX", "parcel": "1117570000007", "fecha": "2026-12-01", "oferta": 565.44, "avaluo": 247420.0, "veces": 437.6, "riesgo": null, "lat": 29.971626736217, "lon": -95.488908914982, "url": "https://www.hctax.net/Property/listings/taxsalelisting", "legal": "LOT 07, BLOCK 09, OF NORTHCLIFFE, SECTION TWO, A SUBDIVISION IN HARRIS COUNTY, TEXAS, ACCORDING TO THE MAP OF PLAT THEREOF RECORDED IN THE MAP RECORDS OF HARRIS COUNTY, TEXAS, UNDER VOLUME 256, PAGE 6, AS MODIFIED BY ANY SUPPLEMENTS THERETO OR REPLATS THEREOF, MORE COMMONLY KNOWN AS 4211 BROOKHEAD TRAIL, HOUSTON, TEXAS 77066"}, {"id": 383, "direccion": "11720 ESTELLA THOMAS DR SEFFNER, FL 33584", "ciudad": "", "condado": "Hillsborough", "estado_us": "FL", "parcel": "0659310000", "fecha": "2026-12-17", "oferta": 5745.71, "avaluo": 84971.0, "veces": 14.8, "riesgo": null, "lat": 27.977444958136, "lon": -82.299463793879, "url": "https://hillsborough.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1523069&bypassPage=1", "legal": "E 105 FT OF W 360 FT OF THAT PART OF NE 1/4 OF SW 1/4 OF NW 1/4 N OF RR\nSEC - TWP - RGE : 10 - 29 - 20"}, {"id": 299, "direccion": "1531 ST MARYS RD CARYVILLE, FL 32427", "ciudad": "", "condado": "Washington", "estado_us": "FL", "parcel": "00000000-00-4985-0006", "fecha": "2026-12-01", "oferta": 6028.53, "avaluo": 97741.0, "veces": 16.2, "riesgo": null, "lat": 30.739958646062, "lon": -85.77653776782, "url": "https://washington.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1508967&bypassPage=1", "legal": "19 4 15, 6 AC, ORB 1371 P 315, BG 350' N OF SEC OF SW1/4 OF NE1/4, RUN N.300.62', W.916.683', SE ALONG RD TO PT W OF BG, E TO POB. LESS PART OF PRCL DESC IN ORB 256 P 625, ORB 1002 P 69."}, {"id": 271, "direccion": "496 MONACO K DELRAY BEACH, FL 33446", "ciudad": "", "condado": "Palm Beach", "estado_us": "FL", "parcel": "00-42-46-22-08-011-4960", "fecha": "2026-12-16", "oferta": 8411.05, "avaluo": null, "veces": null, "riesgo": null, "lat": 26.442693848117, "lon": -80.152315429233, "url": "https://palmbeach.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1519168&bypassPage=1", "legal": "KINGS POINT MONACO K COND PAR 496"}, {"id": 391, "direccion": "3770 KEMPER ST FORT MYERS, FL 33905", "ciudad": "", "condado": "Lee", "estado_us": "FL", "parcel": "03-44-26-06-00028.0280", "fecha": "2026-12-01", "oferta": 2355.32, "avaluo": null, "veces": null, "riesgo": null, "lat": 26.679719776875, "lon": -81.700987071807, "url": "https://lee.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1521994&bypassPage=1", "legal": "LOT 28, BLOCK 28, UNIT 6, SECTION 3, TOWNSHIP 44 SOUTH, RANGE 26 EAST, LEHIGH ACRES, FLORIDA, ACCORDING TO THE MAP OR PLAT THEREOF ON FILE IN THE OFFICE OF THE CLERK OF THE CIRCUIT COURT, RECORDED IN PLAT BOOK 26, PAGE 8, PUBLIC RECORDS, LEE COUNTY, FLORIDA."}, {"id": 532, "direccion": "7560 RED BUG LAKE #2010 RD OVIEDO, FL 32765", "ciudad": "", "condado": "Seminole", "estado_us": "FL", "parcel": "20-21-31-506-0000-2010", "fecha": "2026-12-03", "oferta": 28571.76, "avaluo": null, "veces": null, "riesgo": null, "lat": 28.652586327357, "lon": -81.242975348814, "url": "https://seminole.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1523053&bypassPage=1", "legal": "UNIT 2010 OVIEDO OFFICE PARK A CONDOMINIUM PB 74 PGS 40 - 41"}, {"id": 262, "direccion": "107 ELM ST 32535 , FL", "ciudad": "", "condado": "Escambia", "estado_us": "FL", "parcel": "055N302303000001", "fecha": "2027-05-05", "oferta": 3832.7, "avaluo": 52495.0, "veces": 13.7, "riesgo": "Bajo", "lat": 30.977829504962, "lon": -87.262216356703, "url": "https://escambia.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1504588&bypassPage=1", "legal": "BEG AT SW COR OF M LEWIS LT SLY 118 FT E 350 FT N 118 FT W 350 FT TO POB OR 5494 P 1775 OR 6233 P 608 OR 7713 P 1104"}, {"id": 348, "direccion": "334 NE 12TH ST GAINESVILLE, FL 32601", "ciudad": "", "condado": "Alachua", "estado_us": "FL", "parcel": "11908-000-000", "fecha": "2026-12-08", "oferta": 7887.17, "avaluo": null, "veces": null, "riesgo": null, "lat": 29.654263328062, "lon": -82.310405523142, "url": "https://alachua.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1522823&bypassPage=1", "legal": "DOIG/ROBERTSON ADD DB N-486 N 10 FT OF E 110 FT OF LOT 4 BK 5 RG 1 & W 90 FT OF LOT 4 BK 5 RG 1 DB W-437 OR 1074/51 & OR 1568/1889 Section: 04 Township: 10 Range: 20"}, {"id": 589, "direccion": "4107 PINEBRIDGE LN., SPRING TX 77388", "ciudad": "", "condado": "Harris County Tax Sale", "estado_us": "TX", "parcel": "1151840040015", "fecha": "2026-12-01", "oferta": 555.02, "avaluo": 206243.0, "veces": 371.6, "riesgo": null, "lat": 30.062953791356, "lon": -95.482812939208, "url": "https://www.hctax.net/Property/listings/taxsalelisting", "legal": "LOT 15, BLOCK 4, BRIDGESTONE, SECTION V, ACCORDING TO MAP OR PLAT THEREOF RECORDED IN VOLUME 306, PAGE 116, OF THE MAP REOCRDS OF HARRIS COUNTY, TEXAS, ALSO KNOWN AS 4107 PINEBRIDGE LN., SPRING, TEXAS 77388."}, {"id": 366, "direccion": "4621 EL PRADO BLVD TAMPA, FL 33629", "ciudad": "", "condado": "Hillsborough", "estado_us": "FL", "parcel": "1224030000", "fecha": "2026-12-03", "oferta": 22918.39, "avaluo": 318630.0, "veces": 13.9, "riesgo": null, "lat": 27.911690042008, "lon": -82.522368555594, "url": "https://hillsborough.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1521119&bypassPage=1", "legal": "BEL MAR UNIT NO 2 E 33.32 FT OF LOT 175 AND W 44.68 FT OF LOT 176\nPLAT BK / PG : 14 / 3\nSEC - TWP - RGE : 32 - 29 - 18"}, {"id": 296, "direccion": "1751 CARA CT CHIPLEY, FL 32428", "ciudad": "", "condado": "Washington", "estado_us": "FL", "parcel": "00000000-06-0380-0006", "fecha": "2026-12-01", "oferta": 6224.25, "avaluo": 93728.0, "veces": 15.1, "riesgo": null, "lat": 30.570774366125, "lon": -85.581049461461, "url": "https://washington.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1508974&bypassPage=1", "legal": "SUNNY HILLS UNIT #6 LOT 6 ORB 1056 P 69 BLK 0380"}, {"id": 272, "direccion": "835 SW 20TH CT DELRAY BEACH, FL 33445", "ciudad": "", "condado": "Palm Beach", "estado_us": "FL", "parcel": "12-43-46-19-01-001-0105", "fecha": "2026-12-16", "oferta": 10551.96, "avaluo": null, "veces": null, "riesgo": null, "lat": 26.448715228568, "lon": -80.092978094766, "url": "https://palmbeach.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1519127&bypassPage=1", "legal": "GOLF PARK TH PT OF LTS 10 & 11 AS IN OR3690P1816 K/A UNIT 4 BLK 1"}, {"id": 392, "direccion": "1607 E 15TH ST LEHIGH ACRES, FL 33972", "ciudad": "", "condado": "Lee", "estado_us": "FL", "parcel": "15-44-27-11-00044.013B", "fecha": "2026-12-01", "oferta": 2240.79, "avaluo": null, "veces": null, "riesgo": null, "lat": 26.65415171361, "lon": -81.653742599958, "url": "https://lee.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1521997&bypassPage=1", "legal": "THE EAST 1/2 OF LOT 13, BLOCK 44, UNIT 11, SECTION 15, TOWNSHIP 44 SOUTH, RANGE 27 EAST, LEHIGH ACRES, ACCORDING TO THE MAP OR PLAT THEREOF, AS RECORDED IN PLAT BOOK 15, PAGE 17, OF THE PUBLIC RECORDS OF LEE COUNTY, FLORIDA."}, {"id": 533, "direccion": "7560 RED BUG LAKE RD OVIEDO, FL 32765", "ciudad": "", "condado": "Seminole", "estado_us": "FL", "parcel": "20-21-31-506-0000-2014", "fecha": "2026-12-03", "oferta": 23478.54, "avaluo": null, "veces": null, "riesgo": null, "lat": 28.652586327357, "lon": -81.242975348814, "url": "https://seminole.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1523061&bypassPage=1", "legal": "UNIT 2014 OVIEDO OFFICE PARK A CONDOMINIUM PB 74 PGS 40 - 41"}, {"id": 69, "direccion": "4027 N 8TH AVE 32503 , FL", "ciudad": "", "condado": "Escambia", "estado_us": "FL", "parcel": "052S306900000024", "fecha": "2027-01-06", "oferta": 9122.37, "avaluo": 117041.0, "veces": 12.8, "riesgo": "Bajo", "lat": 30.455311360834, "lon": -87.216318303899, "url": "https://escambia.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1503091&bypassPage=1", "legal": "BEG AT INTER OF NINTH AVE RD AND TOWNSHIP LI W ALG TOWNSHIP LI 666 FT SLY AT ANG OF 92 DEG 2 MIN 333 FT FOR POB E 200 FT S 100 FT W 200 FT N 100 FT TO POB LT 24 OF AN UNRECORDED PLAT OR 6926 P 1493"}, {"id": 349, "direccion": "3800 SW 20TH AVE 304 GAINESVILLE, FL 32607", "ciudad": "", "condado": "Alachua", "estado_us": "FL", "parcel": "06706-304-000", "fecha": "2026-12-08", "oferta": 14461.27, "avaluo": null, "veces": null, "riesgo": null, "lat": 29.634058375155, "lon": -82.380992646841, "url": "https://alachua.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1522834&bypassPage=1", "legal": "UNIVERSITY TERRACE WEST CONDOMINIUM BK 3 PG 21 UNIT 304 OR 4187/2014 Section: 11 Township: 10 Range: 19"}, {"id": 577, "direccion": "19127 MILLOAK DRIVE, HUMBLE TX 77346", "ciudad": "", "condado": "Harris County Tax Sale", "estado_us": "TX", "parcel": "1193200030025", "fecha": "2026-12-01", "oferta": 835.61, "avaluo": 294221.0, "veces": 352.1, "riesgo": null, "lat": 29.999796168722, "lon": -95.179068024339, "url": "https://www.hctax.net/Property/listings/taxsalelisting", "legal": "LOT TWENTY-FIVE (25), IN. BLOCK THREE (3), OF KINGWOOD GLEN, SECTION FIVE (5), AN ADDITION IN HARRIS COUNTY, TEXAS, ACCORDING TO THE MAP OR PLAT THEREOF RECORDED IN/UNDER FILM CODE NO. 393098 OF THE MAP RECORDS OF HARRIS COUNTY, TEXAS MORE COMMONLY KNOWN AS 19127 MILLOAK DRIVE, HUMBLE, TX 77346 (\"PROPERTY\")."}, {"id": 362, "direccion": "3414 W CHEROKEE AVE TAMPA, FL 33611", "ciudad": "", "condado": "Hillsborough", "estado_us": "FL", "parcel": "1350960000", "fecha": "2026-12-03", "oferta": 13015.48, "avaluo": 179733.0, "veces": 13.8, "riesgo": null, "lat": 27.889112156609, "lon": -82.500421925071, "url": "https://hillsborough.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1521097&bypassPage=1", "legal": "GANDY BOULEVARD PARK W 26 FT OF LOT 8 AND E 36 FT OF LOT 9 BLOCK 11\nPLAT BK / PG : 21 / 22\nSEC - TWP - RGE : 10 - 30 - 18"}, {"id": 298, "direccion": "3136 WOODYMARION DR CHIPLEY, FL 32428", "ciudad": "", "condado": "Washington", "estado_us": "FL", "parcel": "00000000-00-4155-0363", "fecha": "2026-12-01", "oferta": 4605.09, "avaluo": 65097.0, "veces": 14.1, "riesgo": null, "lat": 30.466980772923, "lon": -85.68626233949, "url": "https://washington.realtaxdeed.com/index.cfm?zaction=auction&zmethod=details&AID=1508975&bypassPage=1", "legal": "25 1 15 ORB 1115 P 883 LOT 63 SEMINOLE PLANTATION BLK 6"}];
+const $ = (id) => document.getElementById(id);
+const el = (tag, props, ...hijos) => { const e = Object.assign(document.createElement(tag), props || {}); hijos.flat().forEach((h) => { if (h != null && h !== false) e.append(h); }); return e; };
+const dinero = (v) => v == null ? "—" : "$" + Number(v).toLocaleString("en-US", { maximumFractionDigits: 0 });
+const aerea = (p, z = 0.0012, w = 900, h = 650) => { const dx = z * (w / h) / Math.cos(p.lat * Math.PI / 180); return `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=${p.lon - dx},${p.lat - z},${p.lon + dx},${p.lat + z}&bboxSR=4326&imageSR=3857&size=${w},${h}&format=jpg&f=image`; };
+let guardado = {};
+try { guardado = JSON.parse(localStorage.getItem("diseno_td") || "{}"); } catch (e) {}
+const estado = (p) => guardado[p.id] || (guardado[p.id] = {});
+const persistir = () => { try { localStorage.setItem("diseno_td", JSON.stringify(guardado)); } catch (e) {} $("nGuardadas").textContent = P.filter((p) => estado(p).guardada).length || ""; };
+let vista = "descubrir", lista = [], actual = 0, mapa = null, capa = null;
+
+function filtrar() {
+  const z = $("fZona").value.trim().toLowerCase(), e = $("fEstado").value, m = +$("fHasta").value, d = +$("fDesde").value, r = $("fRiesgo").value, o = $("fOrden").value;
+  return P.filter((p) => (!z || (p.direccion + " " + p.condado).toLowerCase().includes(z)) && (!e || p.estado_us === e) && (!m || p.oferta <= m) && (!d || p.oferta >= d) && (!r || p.riesgo === r) && !estado(p).descartada)
+    .sort((a, b) => o === "oferta" ? a.oferta - b.oferta : o === "fecha" ? String(a.fecha).localeCompare(b.fecha) : (b.veces || 0) - (a.veces || 0));
+}
+const datos = (p) => [["Assessed value", dinero(p.avaluo)], ["Assessed / oferta", p.veces ? p.veces + "×" : "—"], ["Subasta", p.fecha || "—"], ["Condado", p.condado + " · " + p.estado_us], ["Parcela", p.parcel || "—"]]
+  .map(([k, v]) => el("div", { className: "dato" }, el("span", { textContent: k }), el("strong", { textContent: v })));
+const ojo = (p) => p.veces > 20 ? el("div", { className: "nota", textContent: "⚠ La oferta es muy pequeña frente al avalúo. Suele haber otras deudas o condiciones: revisar antes de ilusionarse." }) : null;
+const riesgo = (p) => el("div", { className: "dato" }, el("span", { textContent: "Inundación (FEMA)" }), el("strong", { className: "riesgo r-" + String(p.riesgo || "").split(" ")[0], textContent: p.riesgo || "sin revisar" }));
+const enlaces = (p) => [["Zillow", "https://www.zillow.com/homes/" + encodeURIComponent(p.direccion) + "_rb/"], ["Google Maps", `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`],
+  ["Ver la calle", `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lon}`], p.url && p.url.startsWith("https://") ? ["Subasta del condado", p.url] : null]
+  .filter(Boolean).map(([t, h]) => el("a", { className: "enlace", href: h, target: "_blank", rel: "noopener noreferrer", textContent: t }));
+
+function marcar(p, campo) {
+  const s = estado(p); s[campo] = !s[campo];
+  if (campo === "gusta" && s.gusta) s.descartada = false;
+  persistir();
+}
+function slide(p) {
+  const boton = (icono, campo, titulo) => { const b = el("button", { className: "redondo" + (estado(p)[campo] ? " on" : ""), textContent: icono, title: titulo }); b.onclick = () => { marcar(p, campo); b.classList.toggle("on"); }; return b; };
+  const no = el("button", { className: "redondo", textContent: "✕", title: "No me interesa" });
+  no.onclick = () => { marcar(p, "descartada"); siguiente(1); setTimeout(() => pintar(false), 450); };
+  const img = el("div", { className: "imagen" }, el("img", { src: aerea(p), loading: "lazy", alt: "Vista aérea" }), el("div", { className: "pin" }), el("div", { className: "sello", textContent: "Vista aérea · toca para ampliar" }));
+  img.onclick = () => visor(p);
+  return el("article", { className: "slide" }, img, el("div", { className: "info" },
+    el("h2", { textContent: p.direccion }),
+    el("div", { className: "par" }, el("div", {}, el("span", { className: "ayuda", textContent: "Oferta inicial" }), el("div", { className: "precio", textContent: dinero(p.oferta) })),
+      el("div", {}, el("span", { className: "ayuda", textContent: "Assessed value" }), el("div", { className: "precio assessed", textContent: dinero(p.avaluo) }))),
+    ojo(p),
+    el("div", { className: "acciones" }, no, boton("♥", "gusta", "Me gusta"), boton("★", "guardada", "Guardar"),
+      el("button", { className: "oro", textContent: "Ver ficha", onclick: () => ficha(p) }), el("button", { textContent: "Mapa", onclick: () => irMapa(p) }),
+      el("a", { className: "enlace", href: `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lon}`, target: "_blank", rel: "noopener noreferrer", textContent: "Ver desde la calle" })),
+    datos(p), riesgo(p),
+    el("div", { className: "ayuda", textContent: "Desliza o usa ↑ ↓. Teclas: L me gusta, G guardar, X descartar. El avalúo es fiscal, no de mercado." })));
+}
+function carta(p) {
+  const s = estado(p);
+  const c = el("div", { className: "carta", tabIndex: 0 }, el("img", { src: aerea(p, 0.0012, 480, 300), loading: "lazy", alt: "" }),
+    el("div", {}, el("b", { textContent: p.direccion }), el("small", { textContent: `${p.condado} · ${p.fecha || ""}` }),
+      el("div", { className: "dato" }, el("span", { textContent: "Oferta inicial" }), el("strong", { textContent: dinero(p.oferta) })),
+      el("div", { className: "dato" }, el("span", { textContent: "Assessed value" }), el("strong", { textContent: dinero(p.avaluo) })),
+      el("small", { textContent: (s.gusta ? "♥ " : "") + (s.guardada ? "★ guardada " : "") + (s.nota ? "✎ con nota" : "") })));
+  c.onclick = () => ficha(p);
+  return c;
+}
+function ficha(p) {
+  const f = $("ficha"); f.textContent = "";
+  const nota = el("textarea", { placeholder: "Mis notas de esta propiedad…", value: estado(p).nota || "" });
+  nota.oninput = () => { estado(p).nota = nota.value; persistir(); };
+  const g = el("button", { textContent: estado(p).guardada ? "★ Guardada" : "☆ Guardar", className: estado(p).guardada ? "oro" : "" });
+  g.onclick = () => { marcar(p, "guardada"); ficha(p); pintar(false); };
+  const foto = el("img", { src: aerea(p, 0.0012, 800, 500), alt: "Vista aérea" }); foto.onclick = () => visor(p);
+  f.append(el("div", { className: "acciones" }, el("button", { textContent: "← Cerrar", onclick: () => f.classList.remove("on") }), g, el("button", { textContent: "Preguntar a Dolores", onclick: () => preguntarSobre(p) })),
+    el("h2", { textContent: p.direccion }), foto, el("div", { className: "precio", textContent: dinero(p.oferta) }), ...[ojo(p)].filter(Boolean), ...datos(p), riesgo(p),
+    el("h3", { textContent: "Descripción legal" }), el("p", { textContent: p.legal || "No disponible" }), el("div", { className: "acciones" }, ...enlaces(p)), el("h3", { textContent: "Notas" }), nota);
+  f.classList.add("on");
+}
+let vp = null, vz = 0.0012;
+function visor(p) { vp = p; $("vTitulo").textContent = p.direccion; $("vImg").src = aerea(p, vz, 1200, 850); $("visor").classList.add("on"); }
+document.querySelectorAll("[data-z]").forEach((b) => b.onclick = () => { vz = +b.dataset.z; document.querySelectorAll("[data-z]").forEach((x) => x.classList.toggle("on", x === b)); visor(vp); });
+const mover = (n) => visor(lista[(lista.indexOf(vp) + n + lista.length) % lista.length]);
+$("vAnt").onclick = () => mover(-1); $("vSig").onclick = () => mover(1); $("vCerrar").onclick = () => $("visor").classList.remove("on");
+
+const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
+const capasMapa = (mapa, calles) => {
+  const tesela = (ruta, extra) => L.tileLayer(ESRI + ruta + "/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Tiles © Esri", ...extra });
+  const satelite = L.layerGroup([tesela("World_Imagery"), tesela("Reference/World_Transportation"), tesela("Reference/World_Boundaries_and_Places")]);
+  let elegida = "Satélite";
+  try { elegida = localStorage.getItem("mapa_capa") || elegida; } catch (e) {}
+  (elegida === "Calles" ? calles : satelite).addTo(mapa);
+  // zonas de inundacion oficiales de FEMA (NFHL): una imagen transparente por cada cuadro del mapa
+  const Fema = L.TileLayer.extend({
+    getTileUrl(c) {
+      const lado = 40075016.6855785 / Math.pow(2, c.z), x = -20037508.3427892 + c.x * lado, y = 20037508.3427892 - c.y * lado;
+      return `https://hazards.fema.gov/arcgis/rest/services/public/NFHL/MapServer/export?bbox=${x},${y - lado},${x + lado},${y}&bboxSR=3857&imageSR=3857&size=256,256&format=png32&transparent=true&layers=show:28&f=image`;
+    },
+  });
+  const fema = new Fema("", { minZoom: 12, maxZoom: 19, opacity: 0.75, attribution: "Inundación: FEMA NFHL" });
+  const leyenda = L.control({ position: "bottomleft" });
+  leyenda.onAdd = () => {
+    const d = L.DomUtil.create("div", "leyenda-fema");
+    d.style.cssText = "background:#fff;color:#0a0a0a;padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.5;max-width:230px;box-shadow:0 1px 6px #0004";
+    const pintar = () => {
+      d.innerHTML = mapa.getZoom() < 12 ? "<b>FEMA</b><br>Acércate para ver las zonas de inundación."
+        : '<b>Zonas FEMA</b><br><span style="color:#5fe3f5">■</span> Celeste: riesgo alto (1% al año)<br><span style="color:#ffb866">■</span> Naranja: moderado (0.2% al año)<br><span style="color:#f08a8a">▨</span> Rayado rosado: cauce de inundación<br><span style="color:#e8dc8a">■</span> Amarillo: sin estudiar<br>Sin color: riesgo bajo';
+    };
+    mapa.on("zoomend", pintar);
+    pintar();
+    return d;
+  };
+  mapa.on("overlayadd", (ev) => { if (ev.layer === fema) { leyenda.addTo(mapa); try { localStorage.setItem("mapa_fema", "1"); } catch (e) {} } });
+  mapa.on("overlayremove", (ev) => { if (ev.layer === fema) { leyenda.remove(); try { localStorage.removeItem("mapa_fema"); } catch (e) {} } });
+  L.control.layers({ "Satélite": satelite, "Calles": calles }, { "Inundación (FEMA)": fema }, { collapsed: false, position: "topright" }).addTo(mapa);
+  try { if (localStorage.getItem("mapa_fema")) fema.addTo(mapa) && leyenda.addTo(mapa); } catch (e) {}
+  mapa.on("baselayerchange", (ev) => { try { localStorage.setItem("mapa_capa", ev.name); } catch (e) {} });
+};
+function irMapa(p) {
+  cambiar("mapa");
+  setTimeout(() => {
+    mapa.setView([p.lat, p.lon], 18);
+    const marca = L.circleMarker([p.lat, p.lon], { radius: 22, color: "#ddb25b", weight: 4, fillColor: "#ddb25b", fillOpacity: .18 }).addTo(capa);
+    marca.bindPopup(el("div", {}, el("b", { textContent: p.direccion }), el("br"), `Oferta ${dinero(p.oferta)} · ${p.fecha || ""}`, el("br"), el("button", { textContent: "Ver ficha", onclick: () => ficha(p) }))).openPopup();
+  }, 80);
+}
+function pintarMapa() {
+  if (!mapa) {
+    mapa = L.map("lienzo");
+    capasMapa(mapa, L.tileLayer(ESRI + "World_Street_Map/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, attribution: "Tiles © Esri" }));
+    capa = L.layerGroup().addTo(mapa);
+  }
+  mapa.invalidateSize(); capa.clearLayers();
+  const color = { Bajo: "#2e9e5b", Moderado: "#d99518", Alto: "#d0452f" };
+  lista.forEach((p) => {
+    const m = L.circleMarker([p.lat, p.lon], { radius: estado(p).guardada ? 11 : 8, color: "#0a0a0a", weight: estado(p).guardada ? 3 : 1, fillColor: color[p.riesgo] || "#ddb25b", fillOpacity: .95 }).addTo(capa);
+    m.bindPopup(el("div", {}, el("b", { textContent: p.direccion }), el("br"), `Oferta ${dinero(p.oferta)} · ${p.fecha || ""}`, el("br"), el("button", { textContent: "Ver ficha", onclick: () => ficha(p) })));
+  });
+  if (lista.length) mapa.fitBounds(lista.map((p) => [p.lat, p.lon]), { padding: [40, 40], maxZoom: 15 });
+}
+function pintar(reiniciar = true) {
+  lista = filtrar();
+  $("cuenta").textContent = `${lista.length} de ${P.length} en la muestra`;
+  const nada = () => el("div", { className: "vacio", textContent: "Nada con esos filtros." });
+  if (vista === "descubrir") { const s = $("descubrir"), top = s.scrollTop; s.replaceChildren(...(lista.length ? lista.map(slide) : [nada()])); s.scrollTop = reiniciar ? 0 : top; }
+  if (vista === "registro") $("registro").replaceChildren(lista.length ? el("div", { className: "rejilla" }, lista.map(carta)) : nada());
+  if (vista === "guardadas") { const g = P.filter((p) => estado(p).guardada || estado(p).gusta); $("guardadas").replaceChildren(g.length ? el("div", { className: "rejilla" }, g.map(carta)) : el("div", { className: "vacio", textContent: "Aún no has guardado ni marcado propiedades." })); }
+  if (vista === "mapa") pintarMapa();
+}
+function cambiar(v) {
+  vista = v;
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+  document.querySelectorAll("section.vista").forEach((s) => s.classList.toggle("on", s.id === v));
+  $("filtros").style.display = v === "scraper" || v === "guardadas" ? "none" : "";
+  pintar();
+}
+function siguiente(n) { const s = $("descubrir"); s.scrollBy({ top: n * s.clientHeight, behavior: "smooth" }); }
+document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => cambiar(b.dataset.v));
+["fZona", "fEstado", "fDesde", "fHasta", "fRiesgo", "fOrden"].forEach((i) => $(i).addEventListener("input", () => pintar()));
+document.addEventListener("keydown", (e) => {
+  if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (e.key === "Escape") { $("visor").classList.remove("on"); $("ficha").classList.remove("on"); }
+  if ($("visor").classList.contains("on")) { if (e.key === "ArrowRight") mover(1); if (e.key === "ArrowLeft") mover(-1); return; }
+  if (vista !== "descubrir") return;
+  const s = $("descubrir"), i = Math.round(s.scrollTop / s.clientHeight), p = lista[i];
+  if (e.key === "ArrowDown") { e.preventDefault(); siguiente(1); }
+  if (e.key === "ArrowUp") { e.preventDefault(); siguiente(-1); }
+  const campo = { l: "gusta", g: "guardada", x: "descartada" }[e.key.toLowerCase()];
+  if (campo && p) { marcar(p, campo); pintar(false); }
+});
+const decir = (t, yo) => { $("hilo").append(el("div", { className: "msg" + (yo ? " yo" : ""), textContent: t })); $("hilo").scrollTop = 1e6; };
+function preguntarSobre(p) { $("dolores").classList.add("on"); $("texD").value = `Sobre ${p.direccion}: `; $("texD").focus(); }
+$("burbuja").onclick = () => $("dolores").classList.toggle("on");
+$("cerrarD").onclick = () => $("dolores").classList.remove("on");
+$("formD").onsubmit = (e) => {
+  e.preventDefault();
+  const t = $("texD").value.trim(); if (!t) return;
+  decir(t, true); $("texD").value = "";
+  const n = t.toLowerCase(), num = n.replace(/[.,$]/g, "").match(/\d{3,}/), zona = [...new Set(P.flatMap((p) => [p.ciudad, p.condado]))].filter(Boolean).find((z) => n.includes(z.toLowerCase()));
+  let hice = false;
+  if (n.includes("guardad")) { cambiar("guardadas"); decir("Te muestro tus guardadas."); return; }
+  if (zona) { $("fZona").value = zona; hice = true; }
+  if (num && /menos|hasta|bajo \$|menor/.test(n)) { $("fHasta").value = num[0]; hice = true; }
+  if (num && /desde|más de|mas de|mayor/.test(n)) { $("fDesde").value = num[0]; hice = true; }
+  if (/riesgo bajo/.test(n)) { $("fRiesgo").value = "Bajo"; hice = true; }
+  if (hice) { cambiar(vista === "scraper" || vista === "guardadas" ? "registro" : vista); decir(`Listo, filtré lo que ves: ${lista.length} propiedades.`); }
+  else decir("En esta prueba no sé responder eso. En el sistema la pregunta iría a Dolores con la propiedad que estás viendo.");
+};
+$("navChat").onclick = () => $("dolores").classList.add("on");
+$("noche").onclick = () => document.documentElement.classList.toggle("noche");
+$("correr").onclick = () => $("avisoCorrer").hidden = false;
+[...new Set(P.map((p) => p.condado))].sort().slice(0, 18).forEach((c) => { const b = el("button", { textContent: c }); b.onclick = () => b.classList.toggle("on"); $("condados").append(b); });
+document.querySelectorAll(".bloque .chips button").forEach((b) => { if (!b.onclick) b.onclick = () => b.classList.toggle("on"); });
+persistir();
+cambiar((location.hash || "#descubrir").slice(1));
+</script>
+</body>
+</html>

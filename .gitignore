@@ -1,0 +1,47 @@
+# Terraform: carpeta de plugins (se regenera con "terraform init")
+.terraform/
+
+# Terraform: state y sus copias (pueden contener datos sensibles)
+*.tfstate
+*.tfstate.*
+
+# Terraform: logs de fallo
+crash.log
+crash.*.log
+
+# Valores reales de variables (se sube solo el .example)
+*.tfvars
+*.tfvars.json
+!terraform.tfvars.example
+
+# Planes guardados con "terraform plan -out=..."
+*.tfplan
+
+# Lambdas: .zip generados por Terraform
+**/build/
+
+# Llaves y credenciales
+*.pem
+*.key
+.aws/
+
+# Editor y sistema
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Plan guardado sin extension
+tfplan
+
+# Aplicacion TaxDeed comprimida: pesa ~600 MB y trae credenciales
+agencia-agentica/tax_deed_total.zip
+
+# Certificado intermedio PUBLICO de DigiCert que usa el scraper (no es una llave)
+!agencia-agentica/scraper/fuentes/lgbs_intermedio.pem
+
+# Python: cachés
+__pycache__/
+*.pyc
+
+# Kit de Directora: trae HERRAMIENTAS.md con credenciales. No se sube.
+agencia-agentica/Directora-Kit.zip
