@@ -19,4 +19,44 @@ Todo el detalle está en [agencia-agentica/README.md](agencia-agentica/README.md
 
 Para desplegarlo en otra cuenta hay que cambiar el bucket del estado en `terraform/providers.tf` y los valores de `terraform/variables.tf`.
 
+## Arquitectura
+
+### Arquitectura en AWS
+
+Los servicios que usa Dolores y cómo se conectan.
+
+![Arquitectura en AWS](agencia-agentica/diagramas/1-arquitectura-aws-actual.png)
+
+### Bases de datos en AWS
+
+Dónde vive cada dato: PostgreSQL (RDS), MongoDB en EC2 y S3.
+
+![Bases de datos en AWS](agencia-agentica/diagramas/2-arquitectura-aws-bases-de-datos.png)
+
+### Motores y lenguajes
+
+Qué guarda cada motor y con qué lenguaje se consulta.
+
+![Motores y lenguajes](agencia-agentica/diagramas/3-bases-de-datos-motores-y-lenguajes.png)
+
+### Red y seguridad
+
+VPC, subredes públicas y privadas, NAT y grupos de seguridad.
+
+![Red y seguridad](agencia-agentica/diagramas/4-red-vpc-y-seguridad.png)
+
+### Costos reales
+
+Cuánto cuesta cada pieza al mes.
+
+![Costos reales](agencia-agentica/diagramas/5-costos-reales.png)
+
+### Herramientas de Dolores
+
+Las 56 herramientas del agente y su peso en tokens.
+
+![Herramientas de Dolores](agencia-agentica/diagramas/6-herramientas-de-dolores.png)
+
+Los archivos `.drawio` de cada diagrama están en [agencia-agentica/diagramas/](agencia-agentica/diagramas/) y se abren en https://app.diagrams.net.
+
 No hay claves en el repositorio: las contraseñas se generan con Terraform y viven en Secrets Manager / Parameter Store.
